@@ -107,5 +107,25 @@ exception when raise_exception then
   insert into resultados values ('auditoria_disparador_bloquea', true, sqlerrm);
 end $$;
 
+-- 7. Registro: un usuario nuevo crea su empresa una sola vez; anónimo no puede
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000c1', 'uc@ficticio.test');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000c1","role":"authenticated"}', true);
+set local role authenticated;
+do $$ declare v uuid; begin
+  v := public.crear_empresa('Empresa nueva ficticia');
+  insert into resultados values ('crear_empresa_propia', (select count(*) from public.miembros where empresa_id = v and rol = 'propietario') = 1, 'propietario creado');
+end $$;
+do $$ begin
+  perform public.crear_empresa('Otra más');
+  insert into resultados values ('crear_empresa_solo_una', false, 'se permitió');
+exception when unique_violation then insert into resultados values ('crear_empresa_solo_una', true, 'rechazada'); end $$;
+reset role;
+set local role anon;
+do $$ begin
+  perform public.crear_empresa('Anon');
+  insert into resultados values ('crear_empresa_anon', false, 'se permitió');
+exception when insufficient_privilege then insert into resultados values ('crear_empresa_anon', true, 'permiso denegado'); end $$;
+reset role;
+
 select prueba, case when ok then 'OK' else 'FALLA' end as estado, detalle from resultados order by ok, prueba;
 rollback;

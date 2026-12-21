@@ -17,7 +17,9 @@ export async function proxy(request: NextRequest) {
     },
   });
   const { data } = await supabase.auth.getClaims();
-  const enLogin = request.nextUrl.pathname.startsWith("/login");
+  const ruta = request.nextUrl.pathname;
+  const enLogin = ruta.startsWith("/login") || ruta.startsWith("/registro");
+  if (ruta.startsWith("/auth/")) return respuesta;
   if (!data?.claims && !enLogin) return NextResponse.redirect(new URL("/login", request.url));
   if (data?.claims && enLogin) return NextResponse.redirect(new URL("/", request.url));
   return respuesta;

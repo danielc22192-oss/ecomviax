@@ -9,5 +9,5 @@ for f in migrations/*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -q -f "$f"
 salida=$(psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -tA -F ' | ' -f tests/aislamiento.sql | grep -E '\| (OK|FALLA) \|' || true)
 echo "$salida"
 total=$(echo "$salida" | grep -c . || true)
-if echo "$salida" | grep -q 'FALLA' || [ "$total" -lt 16 ]; then echo "PRUEBAS FALLIDAS ($total resultados)"; exit 1; fi
+if echo "$salida" | grep -q 'FALLA' || [ "$total" -lt 19 ]; then echo "PRUEBAS FALLIDAS ($total resultados)"; exit 1; fi
 echo "Todas las pruebas correctas ($total)"
