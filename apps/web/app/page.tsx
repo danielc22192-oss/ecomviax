@@ -1,5 +1,6 @@
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { Menu } from "./_componentes/Menu";
+import { MapaOperacion, type PuntoMapa } from "./_componentes/MapaOperacion";
 import { crearEmpresa } from "./empresa-actions";
 import { cerrarSesion } from "./login/actions";
 
@@ -21,6 +22,17 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
 
   const { data: resumen } = membresias?.length ? await supabase.rpc("resumen_operacion") : { data: null };
   const r = resumen as { pedidos_total: number; entregados: number; tasa_entrega: number | null; horas_promedio_entrega: number | null; valor_en_curso: number; alertas_abiertas: number; casos_abiertos: number; mensajes_pendientes: number } | null;
+
+  const { data: filas } = membresias?.length ? await supabase.from("pedidos").select("cliente_ciudad, estado").limit(1000) : { data: null };
+  const porCiudad = new Map<string, PuntoMapa>();
+  for (const f of filas ?? []) {
+    const ciudad = (f.cliente_ciudad as string | null) ?? "";
+    if (!ciudad) continue;
+    const p = porCiudad.get(ciudad) ?? { ciudad, total: 0, problemas: 0 };
+    p.total++; if (f.estado === "novedad" || f.estado === "devuelto") p.problemas++;
+    porCiudad.set(ciudad, p);
+  }
+  const puntos = [...porCiudad.values()];
 
   return (
     <div className="app">
@@ -52,6 +64,12 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                 <div className="kpi"><div className="valor">{r.mensajes_pendientes}</div><div className="etiqueta">Mensajes por aprobar</div></div>
               </div>
             )}
+          </section>
+        )}
+        {puntos.length > 0 && (
+          <section aria-label="Mapa de la operación">
+            <h2>Mapa de la operación <span className="aviso-simulado">Datos simulados</span></h2>
+            <MapaOperacion puntos={puntos} />
           </section>
         )}
         {membresias?.map((m) => {

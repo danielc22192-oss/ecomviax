@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cerrarSesion } from "../login/actions";
+import { Campana } from "./Campana";
+import { Tema } from "./Tema";
 
 type Activo = "inicio" | "pedidos" | "alertas" | "mensajes" | "casos" | "integraciones";
 
@@ -18,6 +20,8 @@ const ENLACES: { id: Activo; href: string; texto: string; d: string }[] = [
 
 export function Menu({ activo }: { activo: Activo }) {
   return (
+    <>
+    <div className="barra-campana"><Tema /><Campana /></div>
     <nav className="menu" aria-label="Navegación principal">
       <div className="marca"><span className="marca-logo" aria-hidden="true">E</span>ECOMVIAX</div>
       {ENLACES.map((e) => (
@@ -25,5 +29,6 @@ export function Menu({ activo }: { activo: Activo }) {
       ))}
       <form action={cerrarSesion} className="menu-pie"><button type="submit">Cerrar sesión</button></form>
     </nav>
+    </>
   );
 }

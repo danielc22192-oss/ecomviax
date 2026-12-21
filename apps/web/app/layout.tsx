@@ -5,7 +5,8 @@ export const metadata = { title: "ECOMVIAX" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es-CO">
+    <html lang="es-CO" data-tema="oscuro" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("tema");if(t==="claro"||t==="oscuro")document.documentElement.dataset.tema=t}catch(e){}` }} /></head>
       <body>{children}</body>
     </html>
   );
