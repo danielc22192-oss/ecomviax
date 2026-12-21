@@ -18,6 +18,9 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   const { data: auditoria } = await supabase
     .from("auditoria").select("id, empresa_id, accion, tabla, creada_en").order("creada_en", { ascending: false }).limit(10);
 
+  const { data: resumen } = membresias?.length ? await supabase.rpc("resumen_operacion") : { data: null };
+  const r = resumen as { pedidos_total: number; entregados: number; tasa_entrega: number | null; horas_promedio_entrega: number | null; valor_en_curso: number; alertas_abiertas: number; casos_abiertos: number; mensajes_pendientes: number } | null;
+
   return (
     <div className="app">
       <Menu activo="inicio" />
@@ -32,6 +35,21 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
               <button type="submit">Crear empresa</button>
             </form>
             {error && <p role="alert" className="error">No se pudo crear la empresa. Revisa el nombre.</p>}
+          </section>
+        )}
+        {r && (
+          <section className="tarjeta" aria-label="Resumen de la operación">
+            <h2>Resumen de la operación</h2>
+            {r.pedidos_total === 0 ? <p className="suave">Aún no hay pedidos. Activa la conexión simulada en Pedidos.</p> : (
+              <ul>
+                <li>Pedidos: {r.pedidos_total} ({r.entregados} entregados)</li>
+                <li>Tasa de entrega: {r.tasa_entrega === null ? "sin pedidos cerrados" : `${r.tasa_entrega} %`}</li>
+                <li>Tiempo promedio de entrega: {r.horas_promedio_entrega === null ? "—" : `${r.horas_promedio_entrega} h`}</li>
+                <li>Valor de pedidos en curso: {new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(Number(r.valor_en_curso))}</li>
+                <li>Alertas abiertas: {r.alertas_abiertas} · Casos abiertos: {r.casos_abiertos} · Mensajes por aprobar: {r.mensajes_pendientes}</li>
+              </ul>
+            )}
+            <p className="suave">Datos simulados mientras no se conecte Dropi real.</p>
           </section>
         )}
         {membresias?.map((m) => {
