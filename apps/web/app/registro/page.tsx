@@ -10,7 +10,7 @@ export default async function Registro({ searchParams }: { searchParams: Promise
   const { error } = await searchParams;
   return (
     <main className="centrado">
-      <h1>Crear cuenta</h1>
+      <h1>Crear cuenta en ECOMVIAX</h1>
       <form action={registrarse} className="formulario">
         <label>Correo<input name="email" type="email" required autoComplete="email" /></label>
         <label>Contraseña (mínimo 10 caracteres)<input name="password" type="password" required minLength={10} autoComplete="new-password" /></label>

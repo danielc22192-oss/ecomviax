@@ -25,7 +25,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
     <div className="app">
       <Menu activo="inicio" />
       <main className="contenido">
-        <h1>Panel</h1>
+        <div className="cabecera"><h1>Panel</h1><p className="suave">Vista general de tu operación.</p></div>
         {!membresias?.length && (
           <section className="tarjeta" aria-label="Crear empresa">
             <h2>Crea tu empresa</h2>
@@ -38,18 +38,19 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
           </section>
         )}
         {r && (
-          <section className="tarjeta" aria-label="Resumen de la operación">
-            <h2>Resumen de la operación</h2>
+          <section aria-label="Resumen de la operación">
+            <h2>Resumen de la operación <span className="aviso-simulado">Datos simulados</span></h2>
             {r.pedidos_total === 0 ? <p className="suave">Aún no hay pedidos. Activa la conexión simulada en Pedidos.</p> : (
-              <ul>
-                <li>Pedidos: {r.pedidos_total} ({r.entregados} entregados)</li>
-                <li>Tasa de entrega: {r.tasa_entrega === null ? "sin pedidos cerrados" : `${r.tasa_entrega} %`}</li>
-                <li>Tiempo promedio de entrega: {r.horas_promedio_entrega === null ? "—" : `${r.horas_promedio_entrega} h`}</li>
-                <li>Valor de pedidos en curso: {new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(Number(r.valor_en_curso))}</li>
-                <li>Alertas abiertas: {r.alertas_abiertas} · Casos abiertos: {r.casos_abiertos} · Mensajes por aprobar: {r.mensajes_pendientes}</li>
-              </ul>
+              <div className="kpis">
+                <div className="kpi"><div className="valor">{r.pedidos_total}</div><div className="etiqueta">Pedidos ({r.entregados} entregados)</div></div>
+                <div className="kpi"><div className="valor">{r.tasa_entrega === null ? "—" : `${r.tasa_entrega} %`}</div><div className="etiqueta">Tasa de entrega</div></div>
+                <div className="kpi"><div className="valor">{r.horas_promedio_entrega === null ? "—" : `${r.horas_promedio_entrega} h`}</div><div className="etiqueta">Tiempo promedio de entrega</div></div>
+                <div className="kpi"><div className="valor">{new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(Number(r.valor_en_curso))}</div><div className="etiqueta">Valor de pedidos en curso</div></div>
+                <div className="kpi"><div className="valor">{r.alertas_abiertas}</div><div className="etiqueta">Alertas abiertas</div></div>
+                <div className="kpi"><div className="valor">{r.casos_abiertos}</div><div className="etiqueta">Casos abiertos</div></div>
+                <div className="kpi"><div className="valor">{r.mensajes_pendientes}</div><div className="etiqueta">Mensajes por aprobar</div></div>
+              </div>
             )}
-            <p className="suave">Datos simulados mientras no se conecte Dropi real.</p>
           </section>
         )}
         {membresias?.map((m) => {

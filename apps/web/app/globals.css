@@ -1,21 +1,93 @@
-:root { --borde:#d9dde3; --texto:#1b1f24; --suave:#5b6470; --acento:#1f5eff; font-family: system-ui, sans-serif; color: var(--texto); }
-* { box-sizing: border-box; }
-body { margin: 0; }
-a { color: var(--acento); }
-.app { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
-.menu { border-right: 1px solid var(--borde); padding: 1rem; display: flex; flex-direction: column; gap: .25rem; }
-.menu a { padding: .5rem .75rem; border-radius: 6px; text-decoration: none; color: var(--texto); }
-.menu a:hover, .menu a[aria-current="page"] { background: #eef2ff; }
-.contenido { padding: 1.5rem; max-width: 900px; width: 100%; min-width: 0; }
-table td, table th { padding: .4rem .5rem; vertical-align: top; }
-.tarjeta { border: 1px solid var(--borde); border-radius: 8px; padding: 1rem; margin: .75rem 0; }
-.centrado { max-width: 380px; margin: 3rem auto; padding: 0 1rem; }
-.formulario { display: grid; gap: .75rem; }
-.formulario input { display: block; width: 100%; padding: .55rem; font-size: 1rem; }
-button { padding: .6rem 1rem; font-size: 1rem; cursor: pointer; }
-.error { color: #b00020; } .suave { color: var(--suave); }
-@media (max-width: 700px) {
-  .app { grid-template-columns: 1fr; }
-  .menu { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--borde); }
-  .contenido { padding: 1rem; }
+/* Sistema de diseño de ECOMVIAX: tipografía del sistema, paleta sobria, componentes reutilizables. */
+:root {
+  --fondo: #f5f7fb; --superficie: #ffffff; --borde: #e2e7ef; --borde-fuerte: #cdd5e1;
+  --texto: #111a2e; --suave: #5d6b82;
+  --marca: #1d3cff; --marca-osc: #152fd1; --marca-clara: #edf0ff;
+  --lateral: #0b1530; --lateral-texto: #b6c2dd;
+  --ok: #0f8a5f; --ok-fondo: #e3f6ee; --aviso: #a05a00; --aviso-fondo: #fff1d9; --peligro: #c0262d; --peligro-fondo: #fde8e9; --info: #1d5fd1; --info-fondo: #e4eeff;
+  --radio: 10px; --sombra: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--texto); font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased;
 }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); }
+a { color: var(--marca); text-underline-offset: 2px; }
+h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 .25rem; letter-spacing: -.02em; }
+h2 { font-size: 1.05rem; margin: 1.5rem 0 .5rem; letter-spacing: -.01em; }
+h3 { font-size: .95rem; margin: 1rem 0 .25rem; }
+:focus-visible { outline: 2px solid var(--marca); outline-offset: 2px; border-radius: 6px; }
+
+/* Estructura */
+.app { display: grid; grid-template-columns: 248px 1fr; min-height: 100vh; }
+.menu { background: var(--lateral); color: var(--lateral-texto); padding: 1.25rem .85rem; display: flex; flex-direction: column; gap: .15rem; position: sticky; top: 0; height: 100vh; }
+.marca { display: flex; align-items: center; gap: .6rem; color: #fff; font-weight: 700; letter-spacing: .04em; padding: .25rem .6rem 1.25rem; }
+.marca-logo { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, #4a63ff, #1d3cff); display: grid; place-items: center; font-size: .9rem; }
+.menu a { display: flex; align-items: center; gap: .7rem; padding: .55rem .7rem; border-radius: 8px; text-decoration: none; color: var(--lateral-texto); font-weight: 500; }
+.menu a svg { width: 18px; height: 18px; flex: none; }
+.menu a:hover { background: rgba(255,255,255,.07); color: #fff; }
+.menu a[aria-current="page"] { background: rgba(74,99,255,.22); color: #fff; }
+.menu-pie { margin-top: auto; border-top: 1px solid rgba(255,255,255,.1); padding-top: .75rem; }
+.menu button { width: 100%; background: transparent; color: var(--lateral-texto); border: 1px solid rgba(255,255,255,.16); }
+.menu button:hover { background: rgba(255,255,255,.07); color: #fff; }
+.contenido { padding: 2rem 2.25rem 3rem; max-width: 1080px; width: 100%; min-width: 0; }
+.suave { color: var(--suave); }
+.cabecera { margin-bottom: 1.25rem; }
+.cabecera p { margin: 0; }
+
+/* Superficies */
+.tarjeta { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: 1.1rem 1.25rem; margin: .75rem 0; box-shadow: var(--sombra); }
+.tarjeta h2:first-child { margin-top: 0; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: .75rem; margin: .75rem 0; }
+.kpi { background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); padding: .9rem 1rem; box-shadow: var(--sombra); }
+.kpi .valor { font-size: 1.6rem; font-weight: 700; letter-spacing: -.02em; }
+.kpi .etiqueta { color: var(--suave); font-size: .82rem; }
+.aviso-simulado { display: inline-flex; align-items: center; gap: .4rem; background: var(--info-fondo); color: var(--info); border-radius: 999px; padding: .15rem .7rem; font-size: .8rem; font-weight: 600; }
+
+/* Formularios y botones */
+.formulario { display: grid; gap: .85rem; }
+label { font-weight: 600; font-size: .88rem; display: grid; gap: .3rem; }
+input, select, textarea { font: inherit; padding: .6rem .75rem; border: 1px solid var(--borde-fuerte); border-radius: 8px; background: #fff; color: var(--texto); width: 100%; }
+input:focus, select:focus { border-color: var(--marca); }
+td select { width: auto; padding: .35rem .5rem; font-size: .85rem; }
+button { font: inherit; font-weight: 600; padding: .55rem 1rem; border-radius: 8px; border: 1px solid var(--marca); background: var(--marca); color: #fff; cursor: pointer; }
+button:hover { background: var(--marca-osc); }
+button.secundario { background: #fff; color: var(--texto); border-color: var(--borde-fuerte); }
+button.secundario:hover { background: var(--fondo); }
+button.peligro { background: #fff; color: var(--peligro); border-color: #f0b9bc; }
+td button { padding: .3rem .65rem; font-size: .85rem; }
+.error { color: var(--peligro); } 
+[role="status"] { background: var(--ok-fondo); color: var(--ok); padding: .6rem .85rem; border-radius: 8px; }
+[role="alert"].error { background: var(--peligro-fondo); padding: .6rem .85rem; border-radius: 8px; }
+.acciones { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+
+/* Tablas, filtros e insignias */
+.tabla-caja { overflow-x: auto; background: var(--superficie); border: 1px solid var(--borde); border-radius: var(--radio); box-shadow: var(--sombra); }
+.tabla-caja table { width: 100%; min-width: 860px; border-collapse: collapse; }
+.tabla-caja th { text-align: left; font-size: .78rem; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); background: #fafbfd; padding: .65rem .85rem; border-bottom: 1px solid var(--borde); }
+.tabla-caja td { padding: .7rem .85rem; vertical-align: top; border-top: 1px solid var(--borde); }
+.tabla-caja tr:first-child td { border-top: 0; }
+.tabla-caja tbody tr:hover { background: #fafbff; }
+.num { text-align: right !important; font-variant-numeric: tabular-nums; }
+details summary { cursor: pointer; font-weight: 600; }
+.filtros { display: flex; flex-wrap: wrap; gap: .4rem; margin: .75rem 0; }
+.filtros a { padding: .3rem .8rem; border: 1px solid var(--borde-fuerte); border-radius: 999px; text-decoration: none; color: var(--texto); background: #fff; font-size: .85rem; }
+.filtros a[aria-current="page"] { background: var(--marca); border-color: var(--marca); color: #fff; }
+.pill { display: inline-block; padding: .12rem .6rem; border-radius: 999px; font-size: .78rem; font-weight: 600; white-space: nowrap; background: #eef1f6; color: #3b475c; }
+.pill-entregado { background: var(--ok-fondo); color: var(--ok); }
+.pill-en_transito, .pill-en_reparto, .pill-enviado { background: var(--info-fondo); color: var(--info); }
+.pill-novedad, .pill-pendiente, .pill-confirmado, .pill-en_preparacion { background: var(--aviso-fondo); color: var(--aviso); }
+.pill-devuelto, .pill-cancelado { background: var(--peligro-fondo); color: var(--peligro); }
+
+/* Entrada (login y registro) */
+.centrado { max-width: 400px; margin: 7vh auto; padding: 2rem 1.75rem; background: var(--superficie); border: 1px solid var(--borde); border-radius: 14px; box-shadow: 0 8px 30px rgba(16,24,40,.08); }
+.centrado h1 { font-size: 1.4rem; }
+
+@media (max-width: 800px) {
+  .app { grid-template-columns: 1fr; }
+  .menu { position: static; height: auto; flex-direction: row; flex-wrap: wrap; align-items: center; padding: .6rem; gap: .25rem; }
+  .marca { padding: .25rem .5rem; }
+  .menu a { padding: .4rem .6rem; } .menu a span { display: none; }
+  .menu-pie { margin: 0 0 0 auto; border: 0; padding: 0; } .menu button { width: auto; }
+  .contenido { padding: 1.25rem 1rem 2rem; }
+}
+.tabla-caja td:first-child { white-space: nowrap; }
