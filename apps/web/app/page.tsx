@@ -1,6 +1,7 @@
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { Menu } from "./_componentes/Menu";
 import { crearEmpresa } from "./empresa-actions";
+import { cerrarSesion } from "./login/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
     <div className="app">
       <Menu activo="inicio" />
       <main className="contenido">
-        <div className="cabecera"><h1>Panel</h1><p className="suave">Vista general de tu operación.</p></div>
+        <div className="cabecera"><h1>Inicio</h1><p>Vista general de tu operación.</p></div>
         {!membresias?.length && (
           <section className="tarjeta" aria-label="Crear empresa">
             <h2>Crea tu empresa</h2>
@@ -74,6 +75,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
             </section>
           );
         })}
+        <form action={cerrarSesion} className="solo-movil"><button type="submit" className="secundario">Cerrar sesión</button></form>
       </main>
     </div>
   );
