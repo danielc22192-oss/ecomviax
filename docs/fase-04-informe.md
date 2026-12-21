@@ -28,3 +28,9 @@ Fecha: 21-dic-2026. Estado: **pendiente de aprobación de Daniel.** No se avanz�
 - El asesor de Supabase marca dos avisos esperados (`crear_empresa` y `decidir_accion` son funciones que los usuarios llaman a propósito y validan su sesión) y uno de contraseñas filtradas, que se activa en el panel de Supabase.
 - Prueba de 1–2 días de continuidad en Railway y de caída por error siguen pendientes (Fase 02).
 - Respaldo semanal manual (D19) sin configurar.
+
+## Actualización: worker conectado a la cola (21-dic, tras fusionar el PR)
+- PR #1 fusionado a `main`; Railway redesplegó el worker (gasto US$0, crédito de prueba intacto).
+- Conexión del worker a Supabase: la dirección del pooler (IPv4) respondió "tenant/user not found" con dos servidores probados; se usó la conexión directa (IPv6), habilitando salida IPv6 en el servicio de Railway. La contraseña del rol `ecomviax_worker` se generó al azar, se fijó en la base de desarrollo y se guardó solo como variable `WORKER_DATABASE_URL` en Railway (no está en el repositorio; se puede rotar en cualquier momento).
+- Verificado de extremo a extremo en Railway: el worker escribe su latido en la base cada pocos segundos con el rol restringido, y un trabajo de prueba (`verificacion.eco`, empresa ficticia) pasó de `pendiente` a `completado` en menos de 20 segundos.
+- Nota: la conexión directa usa IPv6; si más adelante se necesita el pooler (IPv4), se obtiene su dirección exacta del panel de Supabase.
