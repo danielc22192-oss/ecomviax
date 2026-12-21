@@ -1,6 +1,7 @@
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { Menu } from "../_componentes/Menu";
 import { conectarSimulado, sincronizarAhora } from "./actions";
+import { proponerMensaje } from "../mensajes/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
     .order("actualizado_externo", { ascending: false }).limit(50);
   if (estado && ESTADOS[estado]) consulta = consulta.eq("estado", estado);
   const { data: pedidos } = await consulta;
+  const { data: plantillas } = await supabase.from("plantillas_mensaje").select("id, nombre").eq("activa", true).order("nombre");
 
   return (
     <div className="app">
@@ -69,8 +71,8 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
 
             {pedidos?.length ? (
               <div style={{ overflowX: "auto" }} tabIndex={0} aria-label="Tabla de pedidos">
-                <table style={{ width: "100%", minWidth: 640, borderCollapse: "collapse" }}>
-                  <thead><tr><th align="left">Pedido</th><th align="left">Estado</th><th align="left">Cliente</th><th align="left">Transportadora</th><th align="right">Total</th><th align="left">Actualizado</th></tr></thead>
+                <table style={{ width: "100%", minWidth: 860, borderCollapse: "collapse" }}>
+                  <thead><tr><th align="left">Pedido</th><th align="left">Estado</th><th align="left">Cliente</th><th align="left">Transportadora</th><th align="right">Total</th><th align="left">Actualizado</th><th align="left">Mensaje</th></tr></thead>
                   <tbody>
                     {pedidos.map((p) => (
                       <tr key={p.id} style={{ borderTop: "1px solid var(--borde)" }}>
@@ -88,6 +90,15 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
                         <td>{p.transportadora ?? "—"}</td>
                         <td align="right">{dinero(Number(p.total), p.moneda)}</td>
                         <td>{fecha(p.actualizado_externo)}</td>
+                        <td>
+                          {plantillas?.length ? (
+                            <form action={proponerMensaje} style={{ display: "flex", gap: ".25rem" }}>
+                              <input type="hidden" name="pedido" value={p.id} />
+                              <select name="plantilla" aria-label="Plantilla">{plantillas.map((pl) => <option key={pl.id} value={pl.id}>{pl.nombre}</option>)}</select>
+                              <button type="submit">Proponer</button>
+                            </form>
+                          ) : "—"}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
