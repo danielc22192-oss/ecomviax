@@ -1,6 +1,6 @@
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { Menu } from "../_componentes/Menu";
-import { reconocer, cambiarRegla } from "./actions";
+import { reconocer, cambiarRegla, cambiarAutomatizacion } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +14,8 @@ export default async function Alertas({ searchParams }: { searchParams: Promise<
   const { data: alertas } = await supabase.from("alertas")
     .select("id, severidad, mensaje, estado, creada_en").neq("estado", "resuelta").order("creada_en", { ascending: false }).limit(100);
   const { data: reglas } = await supabase.from("reglas").select("id, tipo, nombre, horas, severidad, activa").order("tipo");
+
+  const { data: automatizaciones } = await supabase.from("automatizaciones").select("id, nombre, regla_tipo, activa").order("regla_tipo");
 
   return (
     <div className="app">
@@ -42,6 +44,18 @@ export default async function Alertas({ searchParams }: { searchParams: Promise<
             </form>
           </section>
         )) : <p className="suave">Las reglas se crean al activar la conexión de Dropi en Pedidos.</p>}
+
+        <h2>Automatizaciones</h2>
+        <p className="suave">Cuando una regla genera una alerta, la automatización solo <strong>propone</strong> un mensaje. Un propietario o administrador debe aprobarlo en Mensajes antes de que salga.</p>
+        {automatizaciones?.length ? automatizaciones.map((x) => (
+          <section key={x.id} className="tarjeta">
+            <strong>{x.nombre}</strong> <span className="suave">· {TIPOS[x.regla_tipo] ?? x.regla_tipo} · {x.activa ? "encendida" : "apagada"}</span>
+            <form action={cambiarAutomatizacion} style={{ marginTop: ".5rem" }}>
+              <input type="hidden" name="id" value={x.id} /><input type="hidden" name="activa" value={String(!x.activa)} />
+              <button type="submit">{x.activa ? "Apagar" : "Encender"}</button>
+            </form>
+          </section>
+        )) : <p className="suave">Se crean al activar la conexión de Dropi en Pedidos.</p>}
       </main>
     </div>
   );
