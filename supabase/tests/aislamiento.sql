@@ -177,6 +177,61 @@ insert into resultados select 'conectar_dropi_propietario_encola_una_sola_vez',
   and (select count(*) from public.trabajos where company_id = '00000000-0000-0000-0000-00000000000a' and tipo = 'dropi.sincronizar') >= 1,
   'una conexión y trabajos con clave de idempotencia';
 
+-- 7b. Conexión OAuth de Dropi: permiso renovable cifrado (Vault), un solo uso del estado, aislamiento por empresa
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
+set local role authenticated;
+do $$ begin
+  perform public.dropi_oauth_iniciar(repeat('s', 24), 'cli', 'https://x.test/cb', repeat('v', 43));
+  insert into resultados values ('dropi_oauth_lector_no_inicia', false, 'se permitió');
+exception when insufficient_privilege then
+  insert into resultados values ('dropi_oauth_lector_no_inicia', true, 'bloqueado');
+end $$;
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+set local role authenticated;
+select public.dropi_oauth_iniciar(repeat('a', 24), 'cli-a', 'https://x.test/cb', repeat('v', 43));
+create temp table leido1 as select * from public.dropi_oauth_pendiente_leer(repeat('a', 24));
+create temp table leido2 as select * from public.dropi_oauth_pendiente_leer(repeat('a', 24));
+grant all on leido1, leido2 to public;
+select public.dropi_oauth_guardar('cli-a', 'refresh-A', 'read:orders');
+insert into resultados select 'dropi_oauth_estado_un_solo_uso',
+  (select count(*) from leido1) = 1 and (select count(*) from leido2) = 0, 'se canjea una vez';
+do $$ begin
+  perform secreto_id from public.dropi_oauth;
+  insert into resultados values ('dropi_oauth_secreto_id_oculto', false, 'se pudo leer');
+exception when insufficient_privilege then
+  insert into resultados values ('dropi_oauth_secreto_id_oculto', true, 'sin permiso a la columna');
+end $$;
+insert into resultados select 'dropi_oauth_miembro_ve_estado', (select estado from public.dropi_oauth) = 'conectada', 'estado visible';
+reset role;
+
+insert into resultados select 'dropi_oauth_token_no_esta_en_tablas_visibles',
+  not exists (select 1 from public.dropi_oauth o where o::text like '%refresh-A%'), 'solo en Vault';
+
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}', true);
+set local role authenticated;
+insert into resultados select 'dropi_oauth_otra_empresa_no_ve_la_de_A', (select count(*) from public.dropi_oauth) = 0, 'aislado';
+reset role;
+
+set local role ecomviax_worker;
+select app.fijar_empresa('00000000-0000-0000-0000-00000000000a');
+insert into resultados select 'dropi_oauth_worker_lee_su_empresa', app.dropi_refresh_leer() = 'refresh-A', 'lee el permiso de A';
+select app.dropi_refresh_rotar('refresh-A2');
+insert into resultados select 'dropi_oauth_worker_rota', app.dropi_refresh_leer() = 'refresh-A2', 'rotación guardada';
+select app.fijar_empresa('00000000-0000-0000-0000-00000000000b');
+insert into resultados select 'dropi_oauth_worker_no_lee_otra_empresa', app.dropi_refresh_leer() is null, 'B no tiene permiso';
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+set local role authenticated;
+select public.dropi_oauth_desconectar();
+reset role;
+set local role ecomviax_worker;
+select app.fijar_empresa('00000000-0000-0000-0000-00000000000a');
+insert into resultados select 'dropi_oauth_desconectar_borra_el_secreto', app.dropi_refresh_leer() is null, 'revocada';
+reset role;
+
 -- 8. Revisión automática de todas las tablas de public: RLS activo y forzado, con políticas, y company_id (salvo excepciones)
 insert into resultados
 select 'rls_activo_y_forzado_en_todas', coalesce(bool_and(c.relrowsecurity and c.relforcerowsecurity

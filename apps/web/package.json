@@ -7,7 +7,7 @@
     "build": "pnpm --filter @ecomviax/core build && next build",
     "start": "next start",
     "typecheck": "pnpm --filter @ecomviax/core build && tsc --noEmit",
-    "test": "echo \"sin pruebas todavía\""
+    "test": "node --experimental-strip-types --test lib/*.test.ts"
   },
   "dependencies": {
     "@ecomviax/core": "workspace:*",

@@ -1,22 +1,53 @@
+import { crearClienteServidor } from "@/lib/supabase/server";
 import { Menu } from "../_componentes/Menu";
+import { conectarDropi, desconectarDropi } from "./dropi/actions";
 
 export const dynamic = "force-dynamic";
 
-// Fase 06: Dropi solo tiene conexión SIMULADA (ver /pedidos). Ninguna integración real está conectada.
-const INTEGRACIONES = [
-  { nombre: "Dropi", detalle: "Pedidos y logística" },
-  { nombre: "Shopify", detalle: "Tienda y pedidos" },
-  { nombre: "Lucid Bot (WhatsApp)", detalle: "Mensajería con clientes" },
-];
+const MENSAJES: Record<string, string> = {
+  registro: "Dropi no aceptó el registro de la app. Intenta de nuevo en unos minutos.",
+  permiso: "Solo el propietario o un administrador puede conectar Dropi.",
+  red: "No se pudo hablar con Dropi. Intenta de nuevo.",
+  denegado: "La autorización en Dropi fue cancelada o rechazada.",
+  estado: "El enlace de autorización venció o ya se usó. Vuelve a pulsar Conectar.",
+  canje: "Dropi no entregó el permiso. Vuelve a intentarlo.",
+  sin_renovable: "Dropi no entregó un permiso renovable. Pídele a soporte de Dropi revisar la integración.",
+};
+const fecha = (v: string) => new Date(v).toLocaleString("es-CO", { timeZone: "America/Bogota", dateStyle: "medium", timeStyle: "short" });
 
-export default function Integraciones() {
+export default async function Integraciones({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; desconectado?: string }> }) {
+  const { ok, error, desconectado } = await searchParams;
+  const supabase = await crearClienteServidor();
+  const { data: dropi } = await supabase.from("dropi_oauth").select("estado, alcance, conectada_en").maybeSingle();
+  const conectada = dropi?.estado === "conectada";
+
   return (
     <div className="app">
       <Menu activo="integraciones" />
       <main className="contenido">
-        <h1>Integraciones</h1>
-        <p className="suave">Ninguna integración real está conectada. Dropi puede probarse con datos simulados en <a href="/pedidos">Pedidos</a>.</p>
-        {INTEGRACIONES.map((i) => (
+        <div className="cabecera"><h1>Integraciones</h1><p>Conecta tus servicios. Nada se envía a clientes sin tu aprobación.</p></div>
+        {ok && <p role="status">Dropi quedó conectada con permiso de solo lectura de pedidos.</p>}
+        {desconectado && <p role="status">Dropi fue desconectada y se borró el permiso guardado.</p>}
+        {error && <p role="alert" className="error">{MENSAJES[error] ?? "No se pudo completar la conexión."}</p>}
+
+        <section className="tarjeta">
+          <strong>Dropi</strong> <span className="suave">· Pedidos y logística</span>
+          <p style={{ margin: ".5rem 0" }}>
+            Estado: {conectada ? <b>Conectada</b> : "no conectada"}
+            {conectada && dropi?.conectada_en ? <span className="suave"> · desde {fecha(dropi.conectada_en)}</span> : null}
+          </p>
+          <p className="suave" style={{ margin: ".25rem 0 .75rem" }}>
+            Permiso: <b>solo lectura de pedidos</b> ({dropi?.alcance ?? "read:orders"}). Inicias sesión en Dropi, no compartes tu contraseña con ECOMVIAX, y el permiso se guarda cifrado.
+            {conectada && " La lectura automática de pedidos reales se activa en un paso aparte, con tu aprobación."}
+          </p>
+          {conectada ? (
+            <form action={desconectarDropi}><button type="submit" className="peligro">Desconectar Dropi</button></form>
+          ) : (
+            <form action={conectarDropi}><button type="submit">Conectar Dropi</button></form>
+          )}
+        </section>
+
+        {[{ nombre: "Shopify", detalle: "Tienda y pedidos" }, { nombre: "Lucid Bot (WhatsApp)", detalle: "Mensajería con clientes" }].map((i) => (
           <section key={i.nombre} className="tarjeta">
             <strong>{i.nombre}</strong> <span className="suave">· {i.detalle}</span>
             <p style={{ margin: ".25rem 0 0" }}>Estado: no conectada</p>
