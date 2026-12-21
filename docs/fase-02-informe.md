@@ -30,7 +30,11 @@ Equipo personal "danielc22192-oss' projects". Existe un proyecto anterior, **"me
 
 ## 3. Railway (D07)
 Cuenta en **trial**: crédito US$5 (único, 30 días), gasto actual US$0, sin proyectos. Según su documentación, el reinicio por defecto es "en fallo" con máximo 10 reintentos, y el plan Free (US$5/mes, sin tarjeta) pone a dormir los servicios inactivos, lo que **no sirve para un worker permanente**. No verifiqué el precio del plan de pago.
-No se probaron continuidad, recuperación ni monitoreo porque requieren dejar un servicio permanente consumiendo crédito. Por diseño (D02/D18), la persistencia de trabajos vive en PostgreSQL y no en Railway: si el worker cae, los trabajos siguen en la base de datos.
+**Actualización (21-dic, 20:55 UTC): worker de verificación desplegado** en el proyecto `ecomviax-dev` (servicio `worker-verificacion`, reinicio siempre, región Ámsterdam; la base de Supabase está en us-east-1, hay que considerarlo para latencia en la Fase 03). Resultados:
+- Arranca solo desde GitHub (`main`) y emite un latido cada 30 s en los registros.
+- Reinicio forzado: recibió la señal de apagado, se apagó limpio y volvió a arrancar en ~10 s.
+- Gasto: US$0 hasta ahora (crédito de prueba intacto en US$5).
+- **No probado todavía:** caída por error (crash), y continuidad de 1–2 días; queda en observación y se reporta aparte. La región del worker no se eligió (Railway la asignó). Por diseño (D02/D18), la persistencia de trabajos vive en PostgreSQL y no en Railway: si el worker cae, los trabajos siguen en la base de datos.
 
 ## Opciones para operar gratis o con poca inversión (precios leídos de las páginas oficiales el 21-dic-2026)
 
@@ -63,7 +67,7 @@ Precios leídos de páginas oficiales el 21-dic-2026 (algunas copias tienen unas
 ## Decisiones pendientes para Daniel
 1. ¿Autorizas desplegar el worker de verificación en Railway con el crédito de prueba durante 1–2 días para medir continuidad y recuperación?
 2. ¿Confirmas que Supabase Free es solo para desarrollo y que producción irá en plan de pago?
-3. Dar a Railway acceso al repositorio privado en GitHub para poder desplegar el worker de verificación (el proyecto `ecomviax-dev` ya está creado en Railway, sin desplegar, gasto US$0).
+3. ~~Dar a Railway acceso al repositorio~~ (hecho; worker desplegado).
 
 _Actualización: Daniel indicó que eliminó el segundo proyecto de Supabase y autorizó el despliegue de prueba usando solo el crédito del trial._
 
