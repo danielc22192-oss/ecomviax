@@ -3,8 +3,8 @@
    Pensado igual para celular (menú inferior) y computador (menú lateral claro). */
 :root, [data-tema="oscuro"] {
   color-scheme: dark;
-  --fondo: #141a2b; --superficie: rgba(30,38,60,.72); --borde: rgba(148,163,255,.14); --borde-fuerte: rgba(148,163,255,.26);
-  --texto: #eef1fb; --suave: #a3adc8; --tenue: #7380a3;
+  --fondo: #121828; --superficie: rgba(28,36,60,.86); --borde: rgba(148,163,255,.14); --borde-fuerte: rgba(148,163,255,.26);
+  --texto: #ffffff; --suave: #c5cde3; --tenue: #98a3c2;
   --acento: #5fe3f5; --acento-osc: #8aeaf8; --acento-claro: rgba(95,227,245,.12);
   --grad: linear-gradient(135deg, #22d3ee 0%, #6d8cff 55%, #a78bfa 100%);
   --error: #ff7a8a; --hover: rgba(255,255,255,.06); --sombra: 0 10px 40px rgba(5,8,25,.45);
@@ -59,8 +59,10 @@ h3 { font-size: .95rem; margin: 1rem 0 .25rem; font-weight: 600; }
 .tarjeta > :last-child { margin-bottom: 0; }
 .kpis { backdrop-filter: blur(14px); box-shadow: var(--sombra); display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); overflow: hidden; }
 .kpi { padding: 1.1rem 1.25rem; border-right: 1px solid var(--borde); border-bottom: 1px solid var(--borde); margin: 0 -1px -1px 0; }
-.kpi .valor { font-size: 1.55rem; white-space: nowrap; font-weight: 700; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
-.kpi .etiqueta { color: var(--suave); font-size: .8rem; }
+.kpi .valor { font-size: 1.7rem; white-space: nowrap; font-weight: 750; color: var(--texto); text-shadow: 0 0 22px var(--aurora1); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.kpi .etiqueta { color: var(--suave); font-size: .85rem; font-weight: 500; }
+.kpi-malo .valor { color: #ff8a9b; }
+[data-tema="claro"] .kpi-malo .valor { color: #d92d4a; }
 .aviso-simulado { display: inline-block; color: var(--acento); font-size: .75rem; font-weight: 600; letter-spacing: .02em; border: 1px solid var(--acento); border-radius: 999px; padding: 0 .55rem; vertical-align: middle; text-transform: none; }
 
 /* Formularios y botones */
@@ -173,3 +175,10 @@ details summary { cursor: pointer; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .contenido > *, .mapa::after, .marca-logo { animation: none; } .campana-activa svg, .mapa-linea, .onda, .mapa-halo { animation: none; } .mapa-linea { opacity: .5; stroke-dashoffset: 0; } }
 @media (max-width: 820px) { .barra-campana { top: .75rem; right: .9rem; } .contenido { padding-top: 4rem; } }
 @media (max-width: 820px) { .kpis { grid-template-columns: repeat(2, 1fr); } .kpi .valor { font-size: 1.3rem; } }
+
+.periodo { display: flex; gap: .75rem; align-items: end; flex-wrap: wrap; margin: .25rem 0 .5rem; }
+.periodo label { min-width: 150px; }
+.periodo input { color-scheme: dark; } [data-tema="claro"] .periodo input { color-scheme: light; }
+.enlace-mes { font-size: .88rem; align-self: center; }
+.nota-periodo { margin: .25rem 0 .9rem; font-size: .85rem; }
+td, .tabla-caja td { color: var(--texto); }
