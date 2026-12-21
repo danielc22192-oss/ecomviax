@@ -127,6 +127,56 @@ do $$ begin
 exception when insufficient_privilege then insert into resultados values ('crear_empresa_anon', true, 'permiso denegado'); end $$;
 reset role;
 
+-- 7b. Pedidos (Fase 06): el worker escribe solo en su empresa, los usuarios solo leen y no hay datos reales
+set local role ecomviax_worker;
+select app.fijar_empresa('00000000-0000-0000-0000-00000000000a');
+insert into public.pedidos (company_id, proveedor, id_externo, estado, estado_externo, total, creado_externo, actualizado_externo)
+values ('00000000-0000-0000-0000-00000000000a', 'dropi', 'SIM-1', 'pendiente', 'PENDIENTE', 10, now(), now());
+insert into resultados select 'pedidos_worker_escribe_en_A', (select count(*) from public.pedidos) = 1, 'un pedido en A';
+do $$ begin
+  insert into public.pedidos (company_id, proveedor, id_externo, estado, estado_externo, total, creado_externo, actualizado_externo)
+  values ('00000000-0000-0000-0000-00000000000b', 'dropi', 'SIM-X', 'pendiente', 'PENDIENTE', 10, now(), now());
+  insert into resultados values ('pedidos_worker_no_escribe_en_B', false, 'se permitió');
+exception when insufficient_privilege then insert into resultados values ('pedidos_worker_no_escribe_en_B', true, 'bloqueado por RLS'); end $$;
+do $$ begin
+  insert into public.pedidos (company_id, proveedor, id_externo, simulado, estado, estado_externo, total, creado_externo, actualizado_externo)
+  values ('00000000-0000-0000-0000-00000000000a', 'dropi', 'REAL-1', false, 'pendiente', 'PENDIENTE', 10, now(), now());
+  insert into resultados values ('pedidos_no_acepta_datos_reales', false, 'se permitió');
+exception when check_violation then insert into resultados values ('pedidos_no_acepta_datos_reales', true, 'restricción'); end $$;
+reset role;
+insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000d1', 'ud@ficticio.test');
+insert into public.empresas (id, nombre) values ('00000000-0000-0000-0000-00000000000d', 'Empresa D ficticia');
+insert into public.miembros (company_id, user_id, rol) values ('00000000-0000-0000-0000-00000000000d', '00000000-0000-0000-0000-0000000000d1', 'propietario');
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}', true);
+set local role authenticated;
+insert into resultados select 'pedidos_D_no_ve_los_de_A', (select count(*) from public.pedidos) = 0, 'D ve 0';
+do $$ begin
+  insert into public.pedidos (company_id, proveedor, id_externo, estado, estado_externo, total, creado_externo, actualizado_externo)
+  values ('00000000-0000-0000-0000-00000000000d', 'dropi', 'SIM-U', 'pendiente', 'PENDIENTE', 10, now(), now());
+  insert into resultados values ('pedidos_usuario_no_escribe', false, 'se permitió');
+exception when insufficient_privilege then insert into resultados values ('pedidos_usuario_no_escribe', true, 'sin permiso'); end $$;
+reset role;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
+set local role authenticated;
+insert into resultados select 'pedidos_lector_A_ve_los_de_A', (select count(*) from public.pedidos) = 1, 'el lector de A ve 1';
+do $$ begin
+  perform public.conectar_dropi_simulado();
+  insert into resultados values ('conectar_dropi_lector_rechazado', false, 'se permitió');
+exception when insufficient_privilege then insert into resultados values ('conectar_dropi_lector_rechazado', true, 'sin permiso'); end $$;
+reset role;
+
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+set local role authenticated;
+select public.conectar_dropi_simulado();
+select public.conectar_dropi_simulado();
+select public.pedir_sincronizacion();
+reset role;
+insert into resultados select 'conectar_dropi_propietario_encola_una_sola_vez',
+  (select count(*) from public.conexiones where company_id = '00000000-0000-0000-0000-00000000000a') = 1
+  and (select count(*) from public.trabajos where company_id = '00000000-0000-0000-0000-00000000000a' and tipo = 'dropi.sincronizar') <= 2
+  and (select count(*) from public.trabajos where company_id = '00000000-0000-0000-0000-00000000000a' and tipo = 'dropi.sincronizar') >= 1,
+  'una conexión y trabajos con clave de idempotencia';
+
 -- 8. Revisión automática de todas las tablas de public: RLS activo y forzado, con políticas, y company_id (salvo excepciones)
 insert into resultados
 select 'rls_activo_y_forzado_en_todas', coalesce(bool_and(c.relrowsecurity and c.relforcerowsecurity
