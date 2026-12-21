@@ -47,6 +47,19 @@ No se probaron continuidad, recuperación ni monitoreo porque requieren dejar un
 
 **Alternativa, solo para tu decisión (no se implementa):** correr tareas programadas dentro de Supabase en lugar de un worker en Railway ahorraría ~US$5/mes, pero cambiaría D01/D07 y limita las tareas largas. No la recomiendo para el diseño actual.
 
+## Propuesta de costo mínimo para uso personal 24/7 (un usuario, una empresa)
+
+Precios leídos de páginas oficiales el 21-dic-2026 (algunas copias tienen unas horas o semanas de antigüedad). Nada de esto está contratado ni implementado.
+
+| Opción | Costo/mes | Cómo funciona | Riesgos | Decisiones que cambia |
+|---|---|---|---|---|
+| **A. Todo gratis**: Supabase Free + Vercel Hobby + tareas programadas dentro de Supabase (Cron + funciones) | **US$0** | Sin Railway. Supabase Cron puede ejecutar tareas y llamar funciones; recomienda máx. 8 tareas simultáneas y 10 min por tarea | Pausa tras 1 semana de poca actividad (no verifiqué si las tareas programadas cuentan como actividad); sin respaldos automáticos; límites de funciones (500.000 llamadas/mes); uso comercial de Vercel Hobby sin confirmar | **Cambia D07** (sin worker propio) y toca D04 (las tareas corren con otro rol); habría que rediseñar la cola D02/D18 |
+| **B. Casi gratis (recomendada)**: Supabase Free + Vercel Hobby + Railway Hobby | **≈US$5** (mínimo del plan; el worker pequeño usaría ~US$1–2, estimación mía) | Igual que lo aprobado: worker permanente en Railway con reinicio automático | Pausa de Supabase si no hay actividad (un worker consultando la base a diario debería evitarlo; sin verificar); **sin respaldos automáticos: hay que hacer copias manuales gratis (volcado semanal)**; uso comercial de Hobby sin confirmar | **Ninguna**: mantiene D04 y D07 |
+| **C. Servidor propio pequeño (VPS)** | Hetzner desde **€5,49 sin IVA** (≈US$6–7); Fly.io: máquina mínima US$2,19 (sin nivel gratis); Oracle: gratis pero pide tarjeta y puede suspender cuentas inactivas 30 días (límites no verificados) | Worker (y quizá la base) en una máquina que tú mantienes | Mantenimiento, parches y seguridad a tu cargo; si el servidor cae, nadie lo repara | Cambia D07 (Railway) y, si se autoaloja la base, D04/D06 |
+| **D. Producción profesional** | **≈US$50** + IA | Supabase Pro US$25 + Vercel Pro US$20 + Railway Hobby US$5 | Ninguno relevante; respaldos diarios y sin pausas | Ninguna |
+
+**Recomendación: B.** Cuesta unos US$5 al mes, no cambia ninguna decisión aprobada y es 24/7. El riesgo que no se puede ignorar es que la base gratuita no tiene respaldos: con datos reales de tu operación conviene al menos un volcado semanal guardado fuera de Supabase, o pasar a Supabase Pro (US$25) cuando los datos sean valiosos. A (US$0) es posible pero obliga a rediseñar; solo la consideraría si no quieres pagar nada, con tu aprobación. En todos los casos el diseño sigue siendo multiempresa (RLS desde el inicio) y portable (Postgres estándar y worker en Node), así que migrar a D cuando haya clientes no requiere rehacer nada.
+
 ## Decisiones pendientes para Daniel
 1. ¿Autorizas desplegar el worker de verificación en Railway con el crédito de prueba durante 1–2 días para medir continuidad y recuperación?
 2. ¿Confirmas que Supabase Free es solo para desarrollo y que producción irá en plan de pago?
