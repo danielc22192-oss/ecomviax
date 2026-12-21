@@ -11,7 +11,7 @@ insert into auth.users (id, email) values
 insert into public.empresas (id, nombre) values
   ('00000000-0000-0000-0000-00000000000a', 'Empresa A ficticia'),
   ('00000000-0000-0000-0000-00000000000b', 'Empresa B ficticia');
-insert into public.miembros (empresa_id, user_id, rol) values
+insert into public.miembros (company_id, user_id, rol) values
   ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a1', 'propietario'),
   ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000b1', 'propietario'),
   ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', 'lector');
@@ -33,14 +33,14 @@ select app.registrar_uso('mensajes', 5);
 select app.registrar_uso('mensajes', 3);
 insert into resultados select 'worker_uso_acumula', (select cantidad from public.uso_empresa where metrica = 'mensajes') = 8, 'cantidad=8';
 do $$ begin
-  insert into public.uso_empresa (empresa_id, periodo, metrica, cantidad)
+  insert into public.uso_empresa (company_id, periodo, metrica, cantidad)
   values ('00000000-0000-0000-0000-00000000000b', current_date, 'pedidos', 1);
   insert into resultados values ('worker_no_escribe_en_B', false, 'se permitió');
 exception when insufficient_privilege then
   insert into resultados values ('worker_no_escribe_en_B', true, 'bloqueado por RLS');
 end $$;
 do $$ begin
-  insert into public.miembros (empresa_id, user_id, rol) values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000b1', 'admin');
+  insert into public.miembros (company_id, user_id, rol) values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000b1', 'admin');
   insert into resultados values ('worker_no_gestiona_miembros', false, 'se permitió');
 exception when insufficient_privilege then
   insert into resultados values ('worker_no_gestiona_miembros', true, 'sin permiso');
@@ -57,15 +57,15 @@ set local role authenticated;
 insert into resultados select 'propietario_A_ve_solo_A',
   (select count(*) from public.empresas) = 1 and (select count(*) from public.miembros) = 2, 'empresas=1, miembros=2';
 insert into resultados select 'propietario_A_ve_auditoria_de_A',
-  (select count(*) from public.auditoria) > 0 and (select count(*) from public.auditoria where empresa_id <> '00000000-0000-0000-0000-00000000000a') = 0, 'solo filas de A';
+  (select count(*) from public.auditoria) > 0 and (select count(*) from public.auditoria where company_id <> '00000000-0000-0000-0000-00000000000a') = 0, 'solo filas de A';
 do $$ begin
-  insert into public.miembros (empresa_id, user_id, rol) values ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000a1', 'admin');
+  insert into public.miembros (company_id, user_id, rol) values ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000a1', 'admin');
   insert into resultados values ('propietario_A_no_entra_a_B', false, 'se permitió');
 exception when insufficient_privilege then
   insert into resultados values ('propietario_A_no_entra_a_B', true, 'bloqueado por RLS');
 end $$;
 -- Sí puede gestionar su propia empresa (queda auditado)
-insert into public.miembros (empresa_id, user_id, rol) values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000b1', 'operador');
+insert into public.miembros (company_id, user_id, rol) values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000b1', 'operador');
 insert into resultados select 'propietario_A_gestiona_A', (select count(*) from public.miembros) = 3, 'miembros=3';
 -- La auditoría no se puede alterar
 do $$ begin
@@ -82,7 +82,7 @@ set local role authenticated;
 insert into resultados select 'lector_ve_empresa_y_no_auditoria',
   (select count(*) from public.empresas) = 1 and (select count(*) from public.auditoria) = 0, 'empresa=1, auditoria=0';
 do $$ begin
-  insert into public.miembros (empresa_id, user_id, rol) values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', 'admin');
+  insert into public.miembros (company_id, user_id, rol) values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', 'admin');
   insert into resultados values ('lector_no_gestiona', false, 'se permitió');
 exception when insufficient_privilege then
   insert into resultados values ('lector_no_gestiona', true, 'bloqueado por RLS');
@@ -113,7 +113,7 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 set local role authenticated;
 do $$ declare v uuid; begin
   v := public.crear_empresa('Empresa nueva ficticia');
-  insert into resultados values ('crear_empresa_propia', (select count(*) from public.miembros where empresa_id = v and rol = 'propietario') = 1, 'propietario creado');
+  insert into resultados values ('crear_empresa_propia', (select count(*) from public.miembros where company_id = v and rol = 'propietario') = 1, 'propietario creado');
 end $$;
 do $$ begin
   perform public.crear_empresa('Otra más');
@@ -126,6 +126,20 @@ do $$ begin
   insert into resultados values ('crear_empresa_anon', false, 'se permitió');
 exception when insufficient_privilege then insert into resultados values ('crear_empresa_anon', true, 'permiso denegado'); end $$;
 reset role;
+
+-- 8. Revisión automática de todas las tablas de public: RLS activo y forzado, con políticas, y company_id (salvo excepciones)
+insert into resultados
+select 'rls_activo_y_forzado_en_todas', coalesce(bool_and(c.relrowsecurity and c.relforcerowsecurity
+         and exists (select 1 from pg_policy p where p.polrelid = c.oid)), false),
+       'tablas: ' || string_agg(c.relname, ',' order by c.relname)
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace
+ where n.nspname = 'public' and c.relkind = 'r';
+insert into resultados
+select 'company_id_en_toda_tabla_de_negocio', coalesce(bool_and(exists (
+         select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'company_id' and not a.attisdropped)), false),
+       'excepciones: empresas, latidos_worker'
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace
+ where n.nspname = 'public' and c.relkind = 'r' and c.relname not in ('empresas', 'latidos_worker');
 
 select prueba, case when ok then 'OK' else 'FALLA' end as estado, detalle from resultados order by ok, prueba;
 rollback;
