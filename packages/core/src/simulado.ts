@@ -2,7 +2,7 @@
 import type { PedidoExterno, ProveedorPedidos } from "./pedidos.ts";
 
 const NOMBRES = ["Cliente Ficticio Uno", "Cliente Ficticio Dos", "Cliente Ficticio Tres", "Cliente Ficticio Cuatro", "Cliente Ficticio Cinco"];
-const CIUDADES = ["Ciudad Ficticia A", "Ciudad Ficticia B", "Ciudad Ficticia C"];
+const CIUDADES = ["Bogotá", "Medellín", "Cali", "Barranquilla", "Bucaramanga", "Cartagena"];
 const TRANSPORTADORAS = ["COORDINADORA", "ENVIA", null];
 // Estados reales del catálogo de Dropi (genéricos y de transportadora).
 const RUTA = ["PENDIENTE", "GENERANDO_GUIA", "PREPARADO PARA TRANSPORTADORA", "GUIA_GENERADA", "EN TRANSITO", "EN REPARTO", "ENTREGADO"];
