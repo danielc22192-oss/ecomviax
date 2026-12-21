@@ -85,7 +85,7 @@ test("Fase 06: sincronización de pedidos simulados", { skip: omitir }, async (t
       await q("delete from public.trabajos where company_id=$1", [A]);
       await conEmpresa(pool, A, (c) => c.query("select app.encolar('dropi.sincronizar', '{}', 'sim-ok')"));
       await procesarEmpresa(pool, A, { workerId: "t6", manejadores: manejadoresSincronizacion(pool, () => simulado()) });
-      assert.equal((await q("select estado from public.trabajos where company_id=$1", [A]))[0].estado, "completado");
+      assert.equal((await q("select estado from public.trabajos where company_id=$1 and tipo='dropi.sincronizar'", [A]))[0].estado, "completado");
     });
 
     await t.test("sin conexión activa no se sincroniza", async () => {

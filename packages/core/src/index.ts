@@ -2,3 +2,4 @@
 export const APP_NAME = "ECOMVIAX";
 export * from "./pedidos.ts";
 export * from "./simulado.ts";
+export * from "./reglas.ts";
