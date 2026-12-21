@@ -1,5 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
+import { sugerirCaso, type EstadoPedido } from "@ecomviax/core";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 const volver = (error: boolean) => redirect(error ? "/casos?error=1" : "/casos");
@@ -20,4 +21,24 @@ export async function cambiarEstadoCaso(formData: FormData) {
   const supabase = await crearClienteServidor();
   const { error } = await supabase.rpc("cambiar_estado_caso", { p_caso: String(formData.get("caso") ?? ""), p_estado: String(formData.get("estado") ?? "") });
   volver(Boolean(error));
+}
+
+/** Botón "Crear caso": el servidor vuelve a evaluar el pedido (no confía en el formulario), evita duplicados y deja la solución sugerida como primera nota. */
+export async function crearCasoSugerido(formData: FormData) {
+  const supabase = await crearClienteServidor();
+  const pedidoId = String(formData.get("pedido") ?? "");
+  const { data: ped } = await supabase.from("pedidos")
+    .select("id, id_externo, estado, guia, transportadora, creado_externo, actualizado_externo").eq("id", pedidoId).maybeSingle();
+  if (!ped) return volver(true);
+  const sug = sugerirCaso({ idExterno: ped.id_externo, estado: ped.estado as EstadoPedido, guia: ped.guia, transportadora: ped.transportadora, creadoExterno: ped.creado_externo, actualizadoExterno: ped.actualizado_externo }, new Date());
+  if (!sug) return volver(true);
+  const { data: abiertos } = await supabase.from("casos").select("id").eq("pedido_id", pedidoId).in("estado", ["abierto", "en_gestion"]).limit(1);
+  if (abiertos?.length) return volver(false); // ya existe un caso abierto para este pedido
+  const { data: id, error } = await supabase.rpc("abrir_caso", { p_pedido: pedidoId, p_tipo: sug.tipo, p_titulo: sug.titulo });
+  if (error || !id) return volver(true);
+  const { error: e2 } = await supabase.rpc("anotar_caso", {
+    p_caso: id as string,
+    p_texto: `Motivo: ${sug.motivo} Solución sugerida: ${sug.solucion} (Caso interno de ECOMVIAX; el registro en Dropi está pendiente de conectar.)`,
+  });
+  volver(Boolean(e2));
 }

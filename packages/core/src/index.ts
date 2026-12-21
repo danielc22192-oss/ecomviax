@@ -4,3 +4,4 @@ export * from "./pedidos.ts";
 export * from "./simulado.ts";
 export * from "./reglas.ts";
 export * from "./mensajeria.ts";
+export * from "./casos.ts";

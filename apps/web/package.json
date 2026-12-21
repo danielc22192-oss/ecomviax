@@ -3,13 +3,14 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "pnpm --filter @ecomviax/core build && next dev",
+    "build": "pnpm --filter @ecomviax/core build && next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "pnpm --filter @ecomviax/core build && tsc --noEmit",
     "test": "echo \"sin pruebas todavía\""
   },
   "dependencies": {
+    "@ecomviax/core": "workspace:*",
     "@fontsource-variable/orbitron": "^5.3.1",
     "@fontsource-variable/space-grotesk": "^5.3.1",
     "@supabase/ssr": "^0.12.7",

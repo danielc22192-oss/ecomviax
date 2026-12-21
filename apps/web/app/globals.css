@@ -203,3 +203,12 @@ button { letter-spacing: .03em; }
   .menu a[aria-current="page"] { background: var(--acento-claro); box-shadow: inset 0 2px 0 var(--acento), 0 0 18px var(--acento-claro); }
   .kpi .valor { font-size: 1.15rem; }
 }
+
+.sugeridos { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.sugerido { margin: 0; border-left: 3px solid var(--acento); display: grid; gap: .35rem; align-content: start; }
+.sugerido-alta { border-left-color: var(--error); }
+.sugerido header { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.sugerido p { margin: 0; }
+.sugerido form { margin-top: .5rem; }
+.urgencia { margin-left: auto; font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--acento); }
+.sugerido-alta .urgencia { color: var(--error); }
