@@ -2,7 +2,7 @@ import { Menu } from "../_componentes/Menu";
 
 export const dynamic = "force-dynamic";
 
-// Estado inicial: ninguna integración está conectada (se construyen en la Fase 06).
+// Fase 06: Dropi solo tiene conexión SIMULADA (ver /pedidos). Ninguna integración real está conectada.
 const INTEGRACIONES = [
   { nombre: "Dropi", detalle: "Pedidos y logística" },
   { nombre: "Shopify", detalle: "Tienda y pedidos" },
@@ -15,7 +15,7 @@ export default function Integraciones() {
       <Menu activo="integraciones" />
       <main className="contenido">
         <h1>Integraciones</h1>
-        <p className="suave">Aún no hay integraciones conectadas.</p>
+        <p className="suave">Ninguna integración real está conectada. Dropi puede probarse con datos simulados en <a href="/pedidos">Pedidos</a>.</p>
         {INTEGRACIONES.map((i) => (
           <section key={i.nombre} className="tarjeta">
             <strong>{i.nombre}</strong> <span className="suave">· {i.detalle}</span>

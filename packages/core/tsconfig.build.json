@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist", "rootDir": "src", "module": "NodeNext", "moduleResolution": "NodeNext", "types": ["node"],
+    "declaration": true, "allowImportingTsExtensions": false, "rewriteRelativeImportExtensions": true
+  },
+  "include": ["src"],
+  "exclude": ["src/**/*.test.ts"]
+}
