@@ -22,6 +22,7 @@ Todas están **aprobadas provisionalmente** por el propietario (21-dic-2026), co
 | D16 | Orden: base de datos y seguridad, panel, reglas y alertas, mensajería, automatizaciones, agentes, asistente y analítica. | |
 | D17 | Messenger queda para una etapa futura. | La arquitectura debe permitir añadirlo. |
 | D18 | Motor de automatizaciones propio sobre PostgreSQL. | Debe incluir reintentos, prevención de duplicados, esperas y tareas programadas, registro de ejecuciones, recuperación tras caídas y control de concurrencia. |
+| D19 | Costo mínimo para uso personal 24/7 (opción B): Supabase Free + Vercel Hobby + Railway Hobby (≈US$5/mes), prueba de un mes. | Aprobada provisionalmente el 21-dic-2026 ("listo empecemos"). Respaldo manual semanal gratuito de la base. Confirmar términos de uso comercial de Vercel Hobby. No se contrata Hobby sin confirmación expresa de Daniel. Migrar a plan profesional cuando haya clientes. No cambia D04 ni D07. |
 
 ## Principio transversal
 

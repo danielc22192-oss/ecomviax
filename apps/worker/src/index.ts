@@ -1,19 +1,47 @@
-// Worker mínimo de la Fase 02: solo demuestra que un proceso permanente
-// arranca, emite un latido y se apaga limpiamente. No procesa trabajos todavía.
-const HEARTBEAT_MS = 30_000;
+// Worker: latido y, si hay WORKER_DATABASE_URL, procesamiento de la cola (rol restringido, sin BYPASSRLS).
+// Sin esa variable solo emite el latido de verificación de la Fase 02.
+import { crearPool } from "./db.js";
+import { manejadoresVerificacion } from "./handlers.js";
+import { ciclo } from "./runner.js";
 
-function log(message: string): void {
-  console.log(JSON.stringify({ at: new Date().toISOString(), service: "worker", message }));
+const HEARTBEAT_MS = 30_000;
+const CICLO_MS = 5_000;
+const workerId = process.env.RAILWAY_REPLICA_ID ?? process.env.HOSTNAME ?? `worker-${process.pid}`;
+
+function log(message: string, extra: Record<string, unknown> = {}): void {
+  console.log(JSON.stringify({ at: new Date().toISOString(), service: "worker", message, ...extra }));
 }
 
-log("worker iniciado");
+log("worker iniciado", { workerId, conCola: Boolean(process.env.WORKER_DATABASE_URL) });
 const timer = setInterval(() => log("latido"), HEARTBEAT_MS);
 
-function shutdown(signal: string): void {
+const url = process.env.WORKER_DATABASE_URL;
+const pool = url ? crearPool(url) : undefined;
+let detenido = false;
+let activo: Promise<void> = Promise.resolve();
+
+if (pool) {
+  const bucle = async () => {
+    while (!detenido) {
+      try {
+        await ciclo(pool, { workerId, manejadores: manejadoresVerificacion, log });
+      } catch (e) {
+        log("error en el ciclo", { error: String(e) });
+      }
+      await new Promise((r) => setTimeout(r, CICLO_MS));
+    }
+  };
+  activo = bucle();
+}
+
+async function shutdown(signal: string): Promise<void> {
   log(`recibida la señal ${signal}, apagando`);
+  detenido = true;
   clearInterval(timer);
+  await Promise.race([activo, new Promise((r) => setTimeout(r, 10_000))]);
+  await pool?.end().catch(() => undefined);
   process.exit(0);
 }
 
-process.on("SIGTERM", () => shutdown("SIGTERM"));
-process.on("SIGINT", () => shutdown("SIGINT"));
+process.on("SIGTERM", () => void shutdown("SIGTERM"));
+process.on("SIGINT", () => void shutdown("SIGINT"));

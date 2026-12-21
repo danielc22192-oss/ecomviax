@@ -25,3 +25,35 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+
+  base-de-datos:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ecom_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Migraciones y pruebas de aislamiento
+        env:
+          DATABASE_URL: postgres://postgres:ci@localhost:5432/ecom_test
+        run: supabase/tests/run.sh
+      - name: Pruebas de la cola y el ejecutor (worker con rol restringido)
+        env:
+          PGPASSWORD: ci
+          TEST_ADMIN_URL: postgres://postgres:ci@localhost:5432/ecom_test
+          TEST_WORKER_URL: postgres://ecomviax_worker:ci@localhost:5432/ecom_test
+        run: |
+          psql -h localhost -U postgres -d ecom_test -c "alter role ecomviax_worker password 'ci'"
+          pnpm --filter @ecomviax/worker test
