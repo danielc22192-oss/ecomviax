@@ -1,0 +1,103 @@
+-- Pruebas de aislamiento multiempresa (datos ficticios). Se ejecutan dentro de una transacción y terminan en ROLLBACK:
+-- no dejan nada en la base. Cada fallo lanza una excepción.
+-- Empresa A: ...0a   Empresa B: ...0b   Usuarios: ua (propietario A), ub (propietario B), ul (lector A)
+begin;
+
+-- Datos ficticios (como dueño, sin RLS por ser superusuario de migraciones)
+insert into auth.users (id, email) values
+  ('00000000-0000-0000-0000-0000000000a1', 'ua@ficticio.test'),
+  ('00000000-0000-0000-0000-0000000000b1', 'ub@ficticio.test'),
+  ('00000000-0000-0000-0000-0000000000a2', 'ul@ficticio.test');
+insert into public.empresas (id, nombre) values
+  ('00000000-0000-0000-0000-00000000000a', 'Empresa A ficticia'),
+  ('00000000-0000-0000-0000-00000000000b', 'Empresa B ficticia');
+insert into public.miembros (empresa_id, user_id, rol) values
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a1', 'propietario'),
+  ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000b1', 'propietario'),
+  ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', 'lector');
+
+create temp table resultados (prueba text, ok boolean, detalle text);
+grant all on resultados to public;
+
+-- 1. El rol del worker no puede saltarse RLS
+insert into resultados select 'worker_sin_bypassrls', not rolbypassrls and not rolsuper, 'rolbypassrls='||rolbypassrls
+  from pg_roles where rolname = 'ecomviax_worker';
+
+-- 2. Worker: sin contexto no ve nada; con contexto ve solo su empresa; no escribe en otra
+set local role ecomviax_worker;
+insert into resultados select 'worker_sin_contexto_0_filas', (select count(*) from public.empresas) = 0, 'empresas visibles';
+select app.fijar_empresa('00000000-0000-0000-0000-00000000000a');
+insert into resultados select 'worker_ve_solo_A',
+  (select count(*) from public.empresas) = 1 and (select count(*) from public.miembros) = 2, 'empresas=1, miembros=2';
+select app.registrar_uso('mensajes', 5);
+select app.registrar_uso('mensajes', 3);
+insert into resultados select 'worker_uso_acumula', (select cantidad from public.uso_empresa where metrica = 'mensajes') = 8, 'cantidad=8';
+do $$ begin
+  insert into public.uso_empresa (empresa_id, periodo, metrica, cantidad)
+  values ('00000000-0000-0000-0000-00000000000b', current_date, 'pedidos', 1);
+  insert into resultados values ('worker_no_escribe_en_B', false, 'se permitió');
+exception when insufficient_privilege then
+  insert into resultados values ('worker_no_escribe_en_B', true, 'bloqueado por RLS');
+end $$;
+do $$ begin
+  insert into public.miembros (empresa_id, user_id, rol) values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000b1', 'admin');
+  insert into resultados values ('worker_no_gestiona_miembros', false, 'se permitió');
+exception when insufficient_privilege then
+  insert into resultados values ('worker_no_gestiona_miembros', true, 'sin permiso');
+end $$;
+-- Tras cambiar de contexto en la misma transacción, ve la otra empresa y nada de A
+select app.fijar_empresa('00000000-0000-0000-0000-00000000000b');
+insert into resultados select 'worker_contexto_B', (select count(*) from public.empresas) = 1
+  and (select count(*) from public.uso_empresa) = 0, 've B, sin uso de A';
+reset role;
+
+-- 3. Usuario propietario de A (authenticated con JWT ficticio)
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+set local role authenticated;
+insert into resultados select 'propietario_A_ve_solo_A',
+  (select count(*) from public.empresas) = 1 and (select count(*) from public.miembros) = 2, 'empresas=1, miembros=2';
+insert into resultados select 'propietario_A_ve_auditoria_de_A',
+  (select count(*) from public.auditoria) > 0 and (select count(*) from public.auditoria where empresa_id <> '00000000-0000-0000-0000-00000000000a') = 0, 'solo filas de A';
+do $$ begin
+  insert into public.miembros (empresa_id, user_id, rol) values ('00000000-0000-0000-0000-00000000000b', '00000000-0000-0000-0000-0000000000a1', 'admin');
+  insert into resultados values ('propietario_A_no_entra_a_B', false, 'se permitió');
+exception when insufficient_privilege then
+  insert into resultados values ('propietario_A_no_entra_a_B', true, 'bloqueado por RLS');
+end $$;
+-- Sí puede gestionar su propia empresa (queda auditado)
+insert into public.miembros (empresa_id, user_id, rol) values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000b1', 'operador');
+insert into resultados select 'propietario_A_gestiona_A', (select count(*) from public.miembros) = 3, 'miembros=3';
+-- La auditoría no se puede alterar
+do $$ begin
+  delete from public.auditoria;
+  insert into resultados values ('auditoria_inmutable', (select count(*) from public.auditoria) > 0, 'delete no afectó filas');
+exception when others then
+  insert into resultados values ('auditoria_inmutable', true, 'bloqueado: '||sqlerrm);
+end $$;
+reset role;
+
+-- 4. Lector de A: ve su empresa, no gestiona ni ve la auditoría
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
+set local role authenticated;
+insert into resultados select 'lector_ve_empresa_y_no_auditoria',
+  (select count(*) from public.empresas) = 1 and (select count(*) from public.auditoria) = 0, 'empresa=1, auditoria=0';
+do $$ begin
+  insert into public.miembros (empresa_id, user_id, rol) values ('00000000-0000-0000-0000-00000000000a', '00000000-0000-0000-0000-0000000000a2', 'admin');
+  insert into resultados values ('lector_no_gestiona', false, 'se permitió');
+exception when insufficient_privilege then
+  insert into resultados values ('lector_no_gestiona', true, 'bloqueado por RLS');
+end $$;
+reset role;
+
+-- 5. Usuario sin sesión (anon) no accede a nada
+set local role anon;
+do $$ begin
+  perform count(*) from public.empresas;
+  insert into resultados values ('anon_sin_acceso', false, 'pudo leer');
+exception when insufficient_privilege then
+  insert into resultados values ('anon_sin_acceso', true, 'permiso denegado');
+end $$;
+reset role;
+
+select prueba, case when ok then 'OK' else 'FALLA' end as estado, detalle from resultados order by ok, prueba;
+rollback;
