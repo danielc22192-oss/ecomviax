@@ -19,8 +19,7 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
     <div className="app">
       <Menu activo="casos" />
       <main className="contenido">
-        <h1>Casos</h1>
-        <p className="suave" role="note">Seguimiento de novedades, devoluciones y retrasos. Cada cambio queda auditado.</p>
+        <div className="cabecera"><h1>Casos</h1><p className="suave">Seguimiento de novedades, devoluciones y retrasos. Cada cambio queda auditado.</p></div>
         {error && <p role="alert" className="error">No se pudo completar la acción. Revisa tu rol.</p>}
 
         {pedidos?.length ? (
@@ -41,15 +40,15 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
             <section key={c.id} className="tarjeta">
               <strong>{c.titulo}</strong> <span className="suave">· {pedido?.id_externo} · {TIPOS[c.tipo]} · {ESTADOS[c.estado]} · {fecha(c.creado_en)}</span>
               <ul>{[...(c.caso_notas ?? [])].sort((a, b) => a.creada_en.localeCompare(b.creada_en)).map((n) => <li key={n.id}>{fecha(n.creada_en)} · {n.texto}</li>)}</ul>
-              <form action={anotarCaso} style={{ display: "flex", gap: ".5rem", flexWrap: "wrap" }}>
+              <form action={anotarCaso} className="acciones">
                 <input type="hidden" name="caso" value={c.id} />
                 <input name="texto" required maxLength={2000} placeholder="Agregar una nota" aria-label="Nota" />
-                <button type="submit">Anotar</button>
+                <button type="submit" className="secundario">Anotar</button>
               </form>
-              <form action={cambiarEstadoCaso} style={{ display: "flex", gap: ".5rem", marginTop: ".5rem" }}>
+              <form action={cambiarEstadoCaso} className="acciones" style={{ marginTop: ".5rem" }}>
                 <input type="hidden" name="caso" value={c.id} />
                 <select name="estado" defaultValue={c.estado} aria-label="Estado">{Object.entries(ESTADOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
-                <button type="submit">Cambiar estado</button>
+                <button type="submit" className="secundario">Cambiar estado</button>
               </form>
             </section>
           );

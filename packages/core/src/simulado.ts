@@ -3,8 +3,9 @@ import type { PedidoExterno, ProveedorPedidos } from "./pedidos.ts";
 
 const NOMBRES = ["Cliente Ficticio Uno", "Cliente Ficticio Dos", "Cliente Ficticio Tres", "Cliente Ficticio Cuatro", "Cliente Ficticio Cinco"];
 const CIUDADES = ["Ciudad Ficticia A", "Ciudad Ficticia B", "Ciudad Ficticia C"];
-const TRANSPORTADORAS = ["TRANSPORTADORA A", "TRANSPORTADORA B", null];
-const RUTA = ["PENDIENTE", "CONFIRMADO", "EN_PREPARACION", "GUIA_GENERADA", "EN_TRANSITO", "EN_REPARTO", "ENTREGADO"];
+const TRANSPORTADORAS = ["COORDINADORA", "ENVIA", null];
+// Estados reales del catálogo de Dropi (genéricos y de transportadora).
+const RUTA = ["PENDIENTE", "GENERANDO_GUIA", "PREPARADO PARA TRANSPORTADORA", "GUIA_GENERADA", "EN TRANSITO", "EN REPARTO", "ENTREGADO"];
 
 /** `ahora` se inyecta para que las pruebas sean estables. `avance` sube cada vez que se sincroniza (simula el paso del tiempo). */
 export function crearProveedorSimulado(opciones: { cantidad?: number; ahora?: () => Date; avance?: () => number } = {}): ProveedorPedidos {
@@ -33,8 +34,8 @@ export function crearProveedorSimulado(opciones: { cantidad?: number; ahora?: ()
         lista.push({
           idExterno: `SIM-${String(i).padStart(5, "0")}`,
           estadoExterno: ultimo.estadoExterno,
-          transportadora: ["PENDIENTE", "CONFIRMADO", "EN_PREPARACION", "CANCELADO"].includes(ultimo.estadoExterno) ? null : transportadora,
-          guia: ["EN_TRANSITO", "EN_REPARTO", "ENTREGADO", "GUIA_GENERADA"].includes(ultimo.estadoExterno) ? `GUIA-SIM-${i}` : null,
+          transportadora: ["PENDIENTE", "GENERANDO_GUIA", "PREPARADO PARA TRANSPORTADORA", "CANCELADO"].includes(ultimo.estadoExterno) ? null : transportadora,
+          guia: ["EN TRANSITO", "EN REPARTO", "ENTREGADO", "GUIA_GENERADA"].includes(ultimo.estadoExterno) ? `GUIA-SIM-${i}` : null,
           total: 50_000 + i * 12_500,
           moneda: "COP",
           clienteNombre: NOMBRES[i % NOMBRES.length]!,

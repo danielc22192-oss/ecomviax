@@ -39,8 +39,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
     <div className="app">
       <Menu activo="pedidos" />
       <main className="contenido">
-        <h1>Pedidos</h1>
-        <p className="suave" role="note">Datos simulados de prueba. No se lee ningún pedido real.</p>
+        <div className="cabecera"><h1>Pedidos</h1><p><span className="aviso-simulado">Datos simulados de prueba</span> <span className="suave">No se lee ningún pedido real.</span></p></div>
         {ok && MENSAJES[ok] && <p role="status">{MENSAJES[ok]}</p>}
         {error && <p role="alert" className="error">No se pudo completar la acción. Solo propietarios y administradores pueden hacerlo.</p>}
 
@@ -59,10 +58,10 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
                   ? `Última sincronización: ${fecha(ultima.iniciada_en)} · ${ultima.estado === "ok" ? `${ultima.leidos} leídos, ${ultima.creados} nuevos, ${ultima.actualizados} actualizados` : ultima.estado === "error" ? "con error, se reintenta sola" : "en curso"}`
                   : "Sin sincronizaciones todavía."}
               </p>
-              <form action={sincronizarAhora}><button type="submit">Sincronizar ahora</button></form>
+              <form action={sincronizarAhora}><button type="submit" className="secundario">Sincronizar ahora</button></form>
             </section>
 
-            <nav aria-label="Filtrar por estado" style={{ display: "flex", flexWrap: "wrap", gap: ".5rem", margin: ".75rem 0" }}>
+            <nav aria-label="Filtrar por estado" className="filtros">
               <a href="/pedidos" aria-current={!estado ? "page" : undefined}>Todos ({todos?.length ?? 0})</a>
               {Object.entries(ESTADOS).filter(([k]) => conteo.get(k)).map(([k, nombre]) => (
                 <a key={k} href={`/pedidos?estado=${k}`} aria-current={estado === k ? "page" : undefined}>{nombre} ({conteo.get(k)})</a>
@@ -70,12 +69,12 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
             </nav>
 
             {pedidos?.length ? (
-              <div style={{ overflowX: "auto" }} tabIndex={0} aria-label="Tabla de pedidos">
-                <table style={{ width: "100%", minWidth: 860, borderCollapse: "collapse" }}>
-                  <thead><tr><th align="left">Pedido</th><th align="left">Estado</th><th align="left">Cliente</th><th align="left">Transportadora</th><th align="right">Total</th><th align="left">Actualizado</th><th align="left">Mensaje</th></tr></thead>
+              <div className="tabla-caja" tabIndex={0} aria-label="Tabla de pedidos">
+                <table>
+                  <thead><tr><th>Pedido</th><th>Estado</th><th>Cliente</th><th>Transportadora</th><th className="num">Total</th><th>Actualizado</th><th>Mensaje</th></tr></thead>
                   <tbody>
                     {pedidos.map((p) => (
-                      <tr key={p.id} style={{ borderTop: "1px solid var(--borde)" }}>
+                      <tr key={p.id}>
                         <td>
                           <details><summary>{p.id_externo}</summary>
                             <ul className="suave">
@@ -85,17 +84,17 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
                             </ul>
                           </details>
                         </td>
-                        <td>{ESTADOS[p.estado] ?? p.estado}</td>
+                        <td><span className={`pill pill-${p.estado}`}>{ESTADOS[p.estado] ?? p.estado}</span></td>
                         <td>{p.cliente_nombre}<br /><span className="suave">{p.cliente_ciudad}</span></td>
                         <td>{p.transportadora ?? "—"}</td>
-                        <td align="right">{dinero(Number(p.total), p.moneda)}</td>
+                        <td className="num">{dinero(Number(p.total), p.moneda)}</td>
                         <td>{fecha(p.actualizado_externo)}</td>
                         <td>
                           {plantillas?.length ? (
-                            <form action={proponerMensaje} style={{ display: "flex", gap: ".25rem" }}>
+                            <form action={proponerMensaje} className="acciones">
                               <input type="hidden" name="pedido" value={p.id} />
                               <select name="plantilla" aria-label="Plantilla">{plantillas.map((pl) => <option key={pl.id} value={pl.id}>{pl.nombre}</option>)}</select>
-                              <button type="submit">Proponer</button>
+                              <button type="submit" className="secundario">Proponer</button>
                             </form>
                           ) : "—"}
                         </td>

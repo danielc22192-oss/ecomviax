@@ -2,14 +2,20 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { normalizarEstado, crearProveedorSimulado, crearProveedorReal, ESTADOS_PEDIDO } from "./index.ts";
 
-test("normaliza estados generales y por transportadora", () => {
-  assert.equal(normalizarEstado("en transito", null), "en_transito");
-  assert.equal(normalizarEstado("EN_CENTRO_DE_ACOPIO", "Transportadora A"), "en_transito");
-  assert.equal(normalizarEstado("EN_CENTRO_DE_ACOPIO", "TRANSPORTADORA B"), "novedad");
+test("normaliza estados genéricos y de transportadora del catálogo real de Dropi", () => {
+  assert.equal(normalizarEstado("GUIA_GENERADA", null), "enviado");
+  assert.equal(normalizarEstado("ENTREGADO", "COORDINADORA"), "entregado");
+  assert.equal(normalizarEstado("EN REPARTO", "ENVIA"), "en_reparto");
+  assert.equal(normalizarEstado("En distribución urbana", "INTERRAPIDISIMO"), "en_reparto");
+  assert.equal(normalizarEstado("VIAJANDO EN RUTA NACIONAL", "INTERRAPIDISIMO"), "en_transito");
+  assert.equal(normalizarEstado("EN PROCESO DE DEVOLUCIÓN", "INTERRAPIDISIMO"), "devuelto");
+  assert.equal(normalizarEstado("NOVEDAD", "ENVIA"), "novedad");
+  assert.equal(normalizarEstado("DEVUELTA", "ENVIA"), "devuelto");
 });
 
-test("un estado desconocido pasa a novedad, nunca se inventa", () => {
-  assert.equal(normalizarEstado("ALGO_RARO", "TRANSPORTADORA A"), "novedad");
+test("un estado desconocido o sin transportadora pasa a novedad, nunca se inventa", () => {
+  assert.equal(normalizarEstado("ALGO RARO", "COORDINADORA"), "novedad");
+  assert.equal(normalizarEstado("EN TRANSITO", null), "novedad");
 });
 
 test("el proveedor simulado es determinista, ficticio y de solo lectura", async () => {

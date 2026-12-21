@@ -19,8 +19,7 @@ export default async function Mensajes({ searchParams }: { searchParams: Promise
     <div className="app">
       <Menu activo="mensajes" />
       <main className="contenido">
-        <h1>Mensajes</h1>
-        <p className="suave" role="note">Ningún mensaje sale a un cliente real: el envío es simulado. Cada mensaje necesita la aprobación de un propietario o administrador.</p>
+        <div className="cabecera"><h1>Mensajes</h1><p className="suave">Cada mensaje necesita la aprobación de un propietario o administrador. <span className="aviso-simulado">Envío simulado: no sale nada a clientes</span></p></div>
         {ok && <p role="status">Mensaje propuesto. Falta que un propietario o administrador lo apruebe.</p>}
         {error && <p role="alert" className="error">No se pudo completar la acción. Revisa tu rol.</p>}
         {mensajes?.length ? mensajes.map((m) => {
@@ -30,9 +29,9 @@ export default async function Mensajes({ searchParams }: { searchParams: Promise
               <strong>{pedido?.id_externo}</strong> <span className="suave">· {m.canal} · {fecha(m.creado_en)} · {ESTADOS[m.estado] ?? m.estado}</span>
               <p style={{ margin: ".25rem 0" }}>{m.texto}</p>
               {m.estado === "pendiente_aprobacion" && m.accion_id && (
-                <div style={{ display: "flex", gap: ".5rem" }}>
+                <div className="acciones">
                   <form action={decidirMensaje}><input type="hidden" name="accion" value={m.accion_id} /><input type="hidden" name="aprobar" value="true" /><button type="submit">Aprobar</button></form>
-                  <form action={decidirMensaje}><input type="hidden" name="accion" value={m.accion_id} /><input type="hidden" name="aprobar" value="false" /><button type="submit">Rechazar</button></form>
+                  <form action={decidirMensaje}><input type="hidden" name="accion" value={m.accion_id} /><input type="hidden" name="aprobar" value="false" /><button type="submit" className="peligro">Rechazar</button></form>
                 </div>
               )}
             </section>

@@ -1,0 +1,12 @@
+# Diseño profesional del panel y estados reales de Dropi
+
+Fecha: 21-dic-2026.
+
+## Diseño (primer sistema de diseño)
+- Paleta sobria (azul de marca, neutros, verde/ámbar/rojo para estados), tipografía del sistema, tarjetas y tablas con jerarquía clara, insignias de estado con color, indicadores del Inicio, menú lateral oscuro con iconos, formularios y botones coherentes (primario, secundario, peligro), foco visible para teclado y diseño adaptable a celular sin desborde.
+- Todo vive en `apps/web/app/globals.css` (variables CSS al inicio), así que cambiar colores o la marca es editar un solo bloque. Falta: logotipo e identidad definitiva, modo oscuro y revisión de textos con el dueño.
+
+## Dropi
+- Se leyó por el conector de Dropi (solo lectura) el **catálogo de estados (207) y transportadoras (10)**: datos de catálogo, no personales. La traducción a estados internos se rehízo con esos nombres reales; lo que no se reconoce pasa a "novedad" para revisión humana. Es **provisional** hasta contrastarla con pedidos reales.
+- Se consultaron 2 pedidos solo para ver los campos disponibles: `order_id, status, customer_name, customer_phone, city, total, currency, payment_method, shipping_company, rate_type, created_at, tracking_code`. **No se guardaron en ninguna base ni en el repositorio.** Observación: no trae fecha de última actualización ni historial de estados; habrá que detectar el cambio comparando el estado en cada lectura.
+- Para leer pedidos reales de forma permanente hace falta (a) un entorno de PRODUCCIÓN separado, porque D09 prohíbe datos personales reales en desarrollo (los pedidos traen nombre y teléfono), y (b) una credencial de Dropi para el worker, que no puede usar el conector de esta sesión.
