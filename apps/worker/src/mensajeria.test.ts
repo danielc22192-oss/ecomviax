@@ -57,6 +57,7 @@ test("Fase 08: mensajería simulada con aprobación humana", { skip: omitir }, a
       assert.equal(m.texto, "Hola Cliente Ficticio Uno, tu pedido SIM-9 está en estado: en_transito.");
       assert.equal(m.simulado, true);
       await assert.rejects(proponer(LECTOR), /sin permiso/);
+      await assert.rejects(proponer(DUENO_B), /sin permiso/);   // otra empresa: sin rol, debe rechazarse
     });
 
     await t.test("proponer de nuevo el mismo día no duplica", async () => {
