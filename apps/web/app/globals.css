@@ -12,7 +12,8 @@
   --aurora1: rgba(34,211,238,.18); --aurora2: rgba(167,139,250,.2); --rejilla: rgba(148,163,255,.05);
   --mapa-relleno: rgba(95,227,245,.07); --mapa-borde: rgba(95,227,245,.4); --mapa-fondo: #172036;
   --radio: 14px; --menu-ancho: 232px;
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fuente-titulo: "Orbitron Variable", "Space Grotesk Variable", system-ui, sans-serif;
+  font-family: "Space Grotesk Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   color: var(--texto); font-size: 15px; line-height: 1.55; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
 }
 * { box-sizing: border-box; }
@@ -182,3 +183,23 @@ details summary { cursor: pointer; font-weight: 600; }
 .enlace-mes { font-size: .88rem; align-self: center; }
 .nota-periodo { margin: .25rem 0 .9rem; font-size: .85rem; }
 td, .tabla-caja td { color: var(--texto); }
+
+/* Tipografía futurista: Orbitron para títulos, cifras y marca; Space Grotesk para el texto */
+h1, h2, .marca { font-family: var(--fuente-titulo); }
+.kpi .valor { font-family: "Space Grotesk Variable", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+h1 { font-size: 1.55rem; letter-spacing: .02em; font-weight: 700; }
+h2 { font-size: .74rem; letter-spacing: .16em; font-weight: 600; }
+.kpi .valor { font-size: 1.75rem; letter-spacing: 0; font-weight: 700; }
+.marca { letter-spacing: .22em; font-weight: 800; }
+.tabla-caja th, .filtros a, .aviso-simulado { letter-spacing: .08em; }
+button { letter-spacing: .03em; }
+
+/* Celular: menú inferior grande */
+@media (max-width: 820px) {
+  .app { padding-bottom: 92px; }
+  .menu { padding: .5rem .35rem calc(.5rem + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; box-shadow: 0 -10px 40px rgba(0,0,0,.35); }
+  .menu a { font-size: .78rem; font-weight: 600; gap: .3rem; padding: .6rem .15rem; min-height: 64px; border-radius: 14px; }
+  .menu a svg { width: 28px; height: 28px; }
+  .menu a[aria-current="page"] { background: var(--acento-claro); box-shadow: inset 0 2px 0 var(--acento), 0 0 18px var(--acento-claro); }
+  .kpi .valor { font-size: 1.15rem; }
+}

@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import "@fontsource-variable/orbitron";
+import "@fontsource-variable/space-grotesk";
 import "./globals.css";
 
 export const metadata = { title: "ECOMVIAX" };
