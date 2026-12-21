@@ -51,6 +51,7 @@ export async function sincronizarPedidos(pool: Pool, empresa: string, proveedor:
         "update public.sincronizaciones set estado = 'ok', terminada_en = now(), leidos = $2, creados = $3, actualizados = $4 where id = $1",
         [sincId, pedidos.length, creados, actualizados],
       );
+      await c.query("select app.encolar('reglas.evaluar', '{}', $1)", [`reglas-${sincId}`]);   // tras cada lectura se revisan las reglas
       return { leidos: pedidos.length, creados, actualizados };
     });
   } catch (e) {

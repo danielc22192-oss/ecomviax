@@ -4,6 +4,7 @@ import { crearPool } from "./db.js";
 import { manejadoresVerificacion } from "./handlers.js";
 import { ciclo } from "./runner.js";
 import { manejadoresSincronizacion } from "./sincronizacion.js";
+import { manejadoresReglas } from "./reglas.js";
 
 const HEARTBEAT_MS = 30_000;
 const CICLO_MS = 5_000;
@@ -25,7 +26,7 @@ if (pool) {
   const bucle = async () => {
     while (!detenido) {
       try {
-        await ciclo(pool, { workerId, manejadores: { ...manejadoresVerificacion, ...manejadoresSincronizacion(pool) }, log });
+        await ciclo(pool, { workerId, manejadores: { ...manejadoresVerificacion, ...manejadoresSincronizacion(pool), ...manejadoresReglas(pool) }, log });
       } catch (e) {
         log("error en el ciclo", { error: String(e) });
       }
