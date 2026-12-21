@@ -20,6 +20,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@ecomviax/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@fontsource-variable/orbitron':
         specifier: ^5.3.1
         version: 5.3.1

@@ -1,6 +1,7 @@
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { Menu } from "../_componentes/Menu";
-import { abrirCaso, anotarCaso, cambiarEstadoCaso } from "./actions";
+import { sugerirCaso, type EstadoPedido } from "@ecomviax/core";
+import { abrirCaso, anotarCaso, cambiarEstadoCaso, crearCasoSugerido } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -15,12 +16,47 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
     .select("id, tipo, estado, titulo, creado_en, pedidos(id_externo), caso_notas(id, texto, creada_en)").order("actualizado_en", { ascending: false }).limit(50);
   const { data: pedidos } = await supabase.from("pedidos").select("id, id_externo, estado").order("actualizado_externo", { ascending: false }).limit(50);
 
+  // Detección sin IA: pedidos sin movimiento (24/72 h) o pendientes sin guía (24 h) que aún no tienen un caso abierto.
+  const { data: vivos } = await supabase.from("pedidos")
+    .select("id, id_externo, estado, guia, transportadora, cliente_ciudad, creado_externo, actualizado_externo")
+    .not("estado", "in", "(entregado,devuelto,cancelado)").limit(500);
+  const { data: abiertos } = await supabase.from("casos").select("pedido_id").in("estado", ["abierto", "en_gestion"]);
+  const conCaso = new Set((abiertos ?? []).map((c) => c.pedido_id));
+  const ahora = new Date();
+  const requieren = (vivos ?? []).flatMap((p) => {
+    if (conCaso.has(p.id)) return [];
+    const s = sugerirCaso({ idExterno: p.id_externo, estado: p.estado as EstadoPedido, guia: p.guia, transportadora: p.transportadora, creadoExterno: p.creado_externo, actualizadoExterno: p.actualizado_externo }, ahora);
+    return s ? [{ p, s }] : [];
+  }).sort((a, b) => b.s.horas - a.s.horas);
+
   return (
     <div className="app">
       <Menu activo="casos" />
       <main className="contenido">
         <div className="cabecera"><h1>Casos</h1><p className="suave">Seguimiento de novedades, devoluciones y retrasos. Cada cambio queda auditado.</p></div>
         {error && <p role="alert" className="error">No se pudo completar la acción. Revisa tu rol.</p>}
+
+        <section aria-label="Pedidos que requieren caso">
+          <h2>Pedidos que requieren caso <span className="aviso-simulado">{requieren.length}</span></h2>
+          <p className="suave nota-periodo">Detectados automáticamente: más de 24 h sin movimiento (urgente desde 72 h) o pendientes sin guía del proveedor por más de 24 h. Al crear el caso queda la solución sugerida; el registro en Dropi aún no está conectado.</p>
+          {requieren.length === 0 ? <p className="suave">Ningún pedido requiere caso ahora mismo.</p> : (
+            <div className="sugeridos">
+              {requieren.map(({ p, s }) => (
+                <article key={p.id} className={`tarjeta sugerido sugerido-${s.urgencia}`}>
+                  <header>
+                    <strong>{p.id_externo}</strong>
+                    <span className={`pill pill-${p.estado}`}>{p.estado.replace("_", " ")}</span>
+                    <span className="urgencia">{s.urgencia === "alta" ? "Urgente · 72 h+" : "Atención · 24 h+"}</span>
+                  </header>
+                  <p className="suave">{[p.transportadora, p.cliente_ciudad, p.guia ? `guía ${p.guia}` : "sin guía"].filter(Boolean).join(" · ")}</p>
+                  <p><b>{s.motivo}</b></p>
+                  <p className="suave">Solución sugerida: {s.solucion}</p>
+                  <form action={crearCasoSugerido}><input type="hidden" name="pedido" value={p.id} /><button type="submit">Crear caso</button></form>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
 
         {pedidos?.length ? (
           <section className="tarjeta" aria-label="Abrir caso">
