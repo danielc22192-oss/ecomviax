@@ -99,5 +99,13 @@ exception when insufficient_privilege then
 end $$;
 reset role;
 
+-- 6. El disparador de auditoría bloquea cambios incluso al dueño de las tablas
+do $$ begin
+  update public.auditoria set accion = 'X';
+  insert into resultados values ('auditoria_disparador_bloquea', false, 'se permitió');
+exception when raise_exception then
+  insert into resultados values ('auditoria_disparador_bloquea', true, sqlerrm);
+end $$;
+
 select prueba, case when ok then 'OK' else 'FALLA' end as estado, detalle from resultados order by ok, prueba;
 rollback;
