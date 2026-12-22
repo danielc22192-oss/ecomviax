@@ -24,6 +24,8 @@ export interface PedidoExterno {
   moneda: string;
   clienteNombre: string;
   clienteCiudad: string;
+  /** Solo para cruzar con otras tiendas; el worker guarda únicamente su huella (hash), nunca el número. */
+  clienteTelefono?: string;
   creadoEn: string;
   actualizadoEn: string;
   historial: EventoEstado[];
