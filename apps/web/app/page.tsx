@@ -2,6 +2,9 @@ import { crearClienteServidor } from "@/lib/supabase/server";
 import { AvisoDatos } from "./_componentes/AvisoDatos";
 import { Menu } from "./_componentes/Menu";
 import { ResumenShopify } from "./_componentes/ResumenShopify";
+import { Spark } from "./_componentes/Spark";
+import { EfectosPanel } from "./_componentes/EfectosPanel";
+import { periodoAnterior, serieDiaria, variacion } from "@/lib/serie";
 import { MapaOperacion, type PuntoMapa } from "./_componentes/MapaOperacion";
 import { crearEmpresa } from "./empresa-actions";
 import { cerrarSesion } from "./login/actions";
@@ -48,7 +51,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   const [pTotal, pEntregados, pCancelados, pDevueltos] = await Promise.all([conteo(), conteo("entregado"), conteo("cancelado"), conteo("devuelto")]);
   const pct = (n: number) => (pTotal ? `${Math.round((n / pTotal) * 1000) / 10} %` : "—");
   const { data: filas } = membresias?.length
-    ? await supabase.from("pedidos").select("cliente_ciudad, estado").gte("creado_externo", `${desde}T00:00:00-05:00`).lt("creado_externo", `${limiteSup}T00:00:00-05:00`).limit(2000)
+    ? await supabase.from("pedidos").select("cliente_ciudad, estado, creado_externo").gte("creado_externo", `${desde}T00:00:00-05:00`).lt("creado_externo", `${limiteSup}T00:00:00-05:00`).limit(2000)
     : { data: null };
   const porCiudad = new Map<string, PuntoMapa>();
   for (const f of filas ?? []) {
@@ -59,9 +62,18 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
     porCiudad.set(ciudad, p);
   }
   const puntos = [...porCiudad.values()];
+  const ant = periodoAnterior(desde, hasta);
+  const pAnterior = membresias?.length
+    ? (await supabase.from("pedidos").select("id", { count: "exact", head: true }).gte("creado_externo", `${ant.desde}T00:00:00-05:00`).lt("creado_externo", `${ant.limiteSup}T00:00:00-05:00`)).count ?? 0
+    : 0;
+  const varPed = variacion(pTotal, pAnterior);
+  const fechasDe = (est?: string) => (filas ?? []).filter((f) => !est || f.estado === est).map((f) => f.creado_externo as string).filter(Boolean);
+  const serTotal = serieDiaria(fechasDe(), desde, hasta), serEnt = serieDiaria(fechasDe("entregado"), desde, hasta);
+  const serCan = serieDiaria(fechasDe("cancelado"), desde, hasta), serDev = serieDiaria(fechasDe("devuelto"), desde, hasta);
 
   return (
     <div className="app">
+      <EfectosPanel />
       <Menu activo="inicio" />
       <main className="contenido">
         <div className="cabecera"><h1>Inicio</h1><p>Vista general de tu operación.</p></div>
@@ -90,13 +102,14 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                 {!esMesActual && <a href="/" className="enlace-mes">Volver al mes actual</a>}
               </form>
               <div className="kpis kpis-4">
-                <div className="kpi kpi-brillo"><div className="etiqueta">Pedidos del periodo</div><div className="valor valor-grad">{pTotal}</div></div>
-                <div className="kpi"><div className="etiqueta">Entregados</div><div className="valor">{pEntregados}</div><div className="detalle ok">{pct(pEntregados)} del total</div></div>
-                <div className="kpi kpi-malo"><div className="etiqueta">Cancelados</div><div className="valor">{pCancelados}</div><div className="detalle">{pct(pCancelados)}</div></div>
-                <div className="kpi kpi-malo"><div className="etiqueta">Devueltos</div><div className="valor">{pDevueltos}</div><div className="detalle">{pct(pDevueltos)}</div></div>
+                <div className="kpi kpi-brillo"><div className="etiqueta">Pedidos del periodo</div><div className="valor valor-grad">{pTotal}</div>
+                  <div className={`detalle ${varPed === null ? "" : varPed >= 0 ? "ok" : "malo"}`}>{varPed === null ? "en el periodo" : `${varPed >= 0 ? "▲" : "▼"} ${Math.abs(varPed).toString().replace(".", ",")} % vs. periodo anterior`}</div><Spark datos={serTotal} color="#22d3ee" /></div>
+                <div className="kpi"><div className="etiqueta">Entregados</div><div className="valor">{pEntregados}</div><div className="detalle ok">{pct(pEntregados)} del total</div><Spark datos={serEnt} color="#34d399" /></div>
+                <div className="kpi kpi-malo"><div className="etiqueta">Cancelados</div><div className="valor">{pCancelados}</div><div className="detalle">{pct(pCancelados)}</div><Spark datos={serCan} color="#ff4d6a" /></div>
+                <div className="kpi kpi-malo"><div className="etiqueta">Devueltos</div><div className="valor">{pDevueltos}</div><div className="detalle">{pct(pDevueltos)}</div><Spark datos={serDev} color="#ff4d6a" /></div>
               </div>
             </section>
-            <ResumenShopify desde={desde} limiteSup={limiteSup} pedidosDropi={pTotal} />
+            <ResumenShopify desde={desde} hasta={hasta} limiteSup={limiteSup} pedidosDropi={pTotal} serieDropi={serTotal} />
             <section aria-label="En movimiento">
               <h2>En movimiento ahora</h2>
               <div className="kpis kpis-4">
