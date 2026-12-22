@@ -2,6 +2,7 @@ import { crearClienteServidor } from "@/lib/supabase/server";
 import { Menu } from "../_componentes/Menu";
 import { conectarSimulado, sincronizarAhora } from "./actions";
 import { proponerMensaje } from "../mensajes/actions";
+import { AvisoDatos } from "../_componentes/AvisoDatos";
 
 export const dynamic = "force-dynamic";
 
@@ -22,6 +23,8 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
   const supabase = await crearClienteServidor();
   // Todo con la sesión del usuario: la base (RLS) solo devuelve lo de su empresa. Esta pantalla solo LEE.
   const { data: conexion } = await supabase.from("conexiones").select("proveedor, modo, estado").eq("proveedor", "dropi").maybeSingle();
+  const { data: dropiOauth } = await supabase.from("dropi_oauth").select("estado").maybeSingle();
+  const dropiConectada = dropiOauth?.estado === "conectada";
   const { data: ultima } = await supabase.from("sincronizaciones")
     .select("estado, iniciada_en, leidos, creados, actualizados, error").order("iniciada_en", { ascending: false }).limit(1).maybeSingle();
   const { data: todos } = await supabase.from("pedidos").select("estado");
@@ -39,15 +42,21 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
     <div className="app">
       <Menu activo="pedidos" />
       <main className="contenido">
-        <div className="cabecera"><h1>Pedidos</h1><p><span className="aviso-simulado">Datos simulados de prueba</span> <span className="suave">No se lee ningún pedido real.</span></p></div>
+        <div className="cabecera"><h1>Pedidos</h1><p><AvisoDatos modo={conexion?.modo} /> <span className="suave">{conexion?.modo === "real" ? "Lectura de solo lectura: ECOMVIAX nunca crea ni cambia pedidos en Dropi." : "No se lee ningún pedido real."}</span></p></div>
         {ok && MENSAJES[ok] && <p role="status">{MENSAJES[ok]}</p>}
         {error && <p role="alert" className="error">No se pudo completar la acción. Solo propietarios y administradores pueden hacerlo.</p>}
 
         {!conexion ? (
           <section className="tarjeta">
             <h2>Aún no hay pedidos</h2>
-            <p className="suave">Activa la conexión simulada de Dropi para ver cómo se verán tus pedidos con datos ficticios.</p>
-            <form action={conectarSimulado}><button type="submit">Activar conexión simulada</button></form>
+            {dropiConectada ? (
+              <p className="suave">Dropi ya está conectada. Ve a <a href="/integraciones">Integraciones</a> y pulsa <b>Activar lectura real de pedidos</b>.</p>
+            ) : (
+              <>
+                <p className="suave">Conecta Dropi en <a href="/integraciones">Integraciones</a> para leer tus pedidos reales. También puedes ver cómo se vería con datos ficticios.</p>
+                <form action={conectarSimulado}><button type="submit" className="secundario">Activar conexión simulada</button></form>
+              </>
+            )}
           </section>
         ) : (
           <>

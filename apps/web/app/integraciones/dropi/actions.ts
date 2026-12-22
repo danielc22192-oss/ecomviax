@@ -43,3 +43,11 @@ export async function desconectarDropi() {
   const { error } = await supabase.rpc("dropi_oauth_desconectar");
   volver(error ? "error=permiso" : "desconectado=1");
 }
+
+/** Activa la lectura REAL (solo lectura) de pedidos de Dropi. Solo propietario/admin; la base exige Dropi conectada y sin datos simulados. */
+export async function activarLecturaReal() {
+  const supabase = await crearClienteServidor();
+  const { error } = await supabase.rpc("conectar_dropi_real");
+  if (!error) return volver("real=activada");
+  return volver(error.code === "P0001" ? "error=simulados" : error.code === "P0002" ? "error=sin_dropi" : "error=permiso");
+}
