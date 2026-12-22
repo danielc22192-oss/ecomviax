@@ -25,7 +25,7 @@ const CONSULTA = `query($q:String!,$after:String){
   orders(first:100, after:$after, query:$q, sortKey:CREATED_AT){
     nodes{ id name createdAt cancelledAt displayFinancialStatus
       totalPriceSet{ shopMoney{ amount currencyCode } }
-      phone email shippingAddress{ name phone } customer{ displayName phone } }
+      phone shippingAddress{ name phone } customer{ displayName phone } }
     pageInfo{ hasNextPage endCursor }
   }
 }`;
