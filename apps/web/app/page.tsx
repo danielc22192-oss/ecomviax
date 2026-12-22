@@ -1,6 +1,7 @@
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { AvisoDatos } from "./_componentes/AvisoDatos";
 import { Menu } from "./_componentes/Menu";
+import { ResumenShopify } from "./_componentes/ResumenShopify";
 import { MapaOperacion, type PuntoMapa } from "./_componentes/MapaOperacion";
 import { crearEmpresa } from "./empresa-actions";
 import { cerrarSesion } from "./login/actions";
@@ -101,6 +102,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
             </section>
           </>
         )}
+        {r && <ResumenShopify />}
         {puntos.length > 0 && (
           <section aria-label="Mapa de la operación">
             <h2>Mapa del periodo <AvisoDatos modo={modoDatos} /></h2>

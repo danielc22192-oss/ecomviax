@@ -167,7 +167,7 @@ export function crearProveedorDropiMcp(o: { llamar: Llamar; ahora?: () => Date; 
           lista.push({
             idExterno, estadoExterno: f.status, transportadora, guia: f.tracking_code || null,
             total: Number(f.total) || 0, moneda: f.currency || "COP",
-            clienteNombre: f.customer_name ?? "", clienteCiudad: f.city ?? "",
+            clienteNombre: f.customer_name ?? "", clienteCiudad: f.city ?? "", clienteTelefono: f.customer_phone ?? "",
             creadoEn, actualizadoEn: visto, historial: [{ estadoExterno: f.status, ocurridoEn: visto }],
           });
           if (limite && lista.length >= limite) return lista;

@@ -2,6 +2,7 @@
 import { crearClienteMcp, crearProveedorDropiMcp, crearProveedorSimulado, normalizarEstado, type ProveedorPedidos } from "@ecomviax/core";
 import { conEmpresa, type Pool } from "./db.js";
 import type { Manejador, Trabajo } from "./handlers.js";
+import { huella } from "./shopify.js";
 
 export interface ResultadoSync { leidos: number; creados: number; actualizados: number }
 
@@ -38,6 +39,9 @@ export async function sincronizarPedidos(pool: Pool, empresa: string, proveedor:
         );
         const fila = r.rows[0];
         if (fila) { if (fila.creado) creados++; else actualizados++; }
+        // La huella del teléfono (nunca el número) sirve para cruzar con Shopify; se completa también en pedidos sin cambios.
+        const h = huella(p.clienteTelefono ?? "");
+        if (h) await c.query("update public.pedidos set telefono_hash = $1 where company_id = $2 and proveedor = $3 and id_externo = $4 and telefono_hash is distinct from $1", [h, empresa, proveedor.nombre, p.idExterno]);
         if (!fila) continue; // sin cambios: no se toca el historial (así no crece con cada lectura)
         const id = fila.id;
         for (const h of p.historial) {

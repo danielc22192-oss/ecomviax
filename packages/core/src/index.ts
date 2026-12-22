@@ -3,6 +3,7 @@ export const APP_NAME = "ECOMVIAX";
 export * from "./pedidos.ts";
 export * from "./simulado.ts";
 export * from "./dropi_mcp.ts";
+export * from "./shopify.ts";
 export * from "./reglas.ts";
 export * from "./mensajeria.ts";
 export * from "./casos.ts";
