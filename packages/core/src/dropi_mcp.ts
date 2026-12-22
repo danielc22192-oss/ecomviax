@@ -118,7 +118,13 @@ export function crearProveedorDropiMcp(o: { llamar: Llamar; ahora?: () => Date; 
       const lista: PedidoExterno[] = [];
       const ids = new Set<string>();
       for (let p = 0; p < maxPaginas; p++) {
-        const filas = parsearTabla(await o.llamar("list_orders", { from: desde, until: hasta, start: p * 100, result_number: 100 }));
+        const texto = await o.llamar("list_orders", { from: desde, until: hasta, start: p * 100, result_number: 100 });
+        const filas = parsearTabla(texto);
+        // Si Dropi contestó algo que no se entiende, se falla en voz alta (con la forma, sin datos) en vez de "leer 0 pedidos" en silencio.
+        if (!filas.length && texto.trim() && !/items\[0\]|"items"\s*:\s*\[\s*\]|count:\s*0\b/.test(texto))
+          throw new Error(`Dropi devolvió un formato que no se pudo leer (${texto.length} caracteres): ${texto.trim().slice(0, 90).replace(/\d/g, "#").replace(/\s+/g, " ")}`);
+        if (filas.length && !filas.some((f) => f.order_id))
+          throw new Error(`Dropi devolvió pedidos sin la columna order_id; columnas: ${Object.keys(filas[0]!).join(",").slice(0, 200)}`);
         for (const f of filas) {
           const idExterno = f.order_id;
           if (!idExterno || ids.has(idExterno) || !f.status) continue;

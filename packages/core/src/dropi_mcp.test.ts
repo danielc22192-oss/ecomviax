@@ -85,3 +85,10 @@ test("proveedor real: pagina de 100 en 100 y respeta la ventana máxima de 90 d�
   const dias = (Date.parse(args[0]!.until) - Date.parse(args[0]!.from)) / 86_400_000;
   assert.ok(dias <= 90, `ventana de ${dias} días`);
 });
+
+test("proveedor real: un formato ilegible falla en voz alta (sin datos) y una lista vacía es válida", async () => {
+  const mk = (texto: string) => crearProveedorDropiMcp({ llamar: async () => texto, ahora: () => new Date("2026-12-22T00:00:00Z") });
+  await assert.rejects(mk("Aquí hay 3 pedidos de Ana Ficticia: 1001, 1002").listarPedidos({}), /formato que no se pudo leer/);
+  assert.deepEqual(await mk("items[0]{order_id,status}:\ncount: 0").listarPedidos({}), []);
+  assert.deepEqual(await mk('{"items":[]}').listarPedidos({}), []);
+});
