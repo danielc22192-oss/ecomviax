@@ -234,3 +234,35 @@ a.kpi { color: inherit; text-decoration: none; display: block; }
 @keyframes pulso-rojo { 0%, 100% { box-shadow: 0 0 0 0 rgba(255, 60, 90, .55); } 50% { box-shadow: 0 0 0 14px rgba(255, 60, 90, 0); } }
 @media (prefers-reduced-motion: reduce) { .kpi-alerta, .flotante-faltantes.alta { animation: none; } }
 @media (max-width: 820px) { .flotante-faltantes { bottom: 4.5rem; } }
+
+/* ── Rediseño "bento" (inspirado en Aceternity UI / Magic UI): tarjetas de vidrio con borde de luz, indicadores sueltos y apartado Shopify→Dropi ── */
+.contenido { max-width: 1240px; }
+.kpis { gap: 14px; border: 0; background: transparent; box-shadow: none; backdrop-filter: none; overflow: visible; }
+.kpis-4 { grid-template-columns: repeat(4, 1fr); } .kpis-2 { grid-template-columns: repeat(2, 1fr); }
+.kpis .kpi { position: relative; overflow: hidden; margin: 0; border: 1px solid var(--borde); border-radius: 20px; background: var(--superficie); box-shadow: var(--sombra); backdrop-filter: blur(14px); padding: 1.25rem; transition: transform .2s, border-color .2s; }
+.kpis .kpi:hover { transform: translateY(-2px); border-color: var(--borde-fuerte); }
+.kpi .etiqueta { text-transform: uppercase; letter-spacing: .07em; font-size: .72rem; order: -1; }
+.kpi { display: flex; flex-direction: column; gap: .2rem; }
+.kpi .valor { font-size: 2.1rem; font-weight: 800; }
+.kpi-brillo::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none; opacity: .85;
+  background: conic-gradient(from 200deg, transparent 0 55%, #22d3ee, #a78bfa, transparent 85%); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.kpi-brillo::after { content: ""; position: absolute; width: 240px; height: 240px; right: -90px; top: -110px; background: radial-gradient(circle, var(--aurora2), transparent 70%); pointer-events: none; }
+.tarjeta, .mapa { border-radius: 20px; }
+.segmentos { display: inline-flex; padding: 4px; gap: 2px; border: 1px solid var(--borde); border-radius: 14px; background: var(--superficie); margin: .25rem 0 .5rem; }
+.segmentos a { padding: .4rem .95rem; border-radius: 10px; color: var(--suave); text-decoration: none; font-weight: 600; font-size: .88rem; }
+.segmentos a:hover { color: var(--texto); }
+.segmentos a[aria-current="true"] { background: var(--grad); color: #fff; box-shadow: 0 4px 16px rgba(79,124,255,.4); }
+.menu a[aria-current="page"] { background: linear-gradient(90deg, var(--acento-claro), transparent); box-shadow: none; position: relative; }
+.menu a[aria-current="page"]::before { content: ""; position: absolute; left: -1rem; top: 8px; bottom: 8px; width: 3px; border-radius: 3px; background: var(--grad); }
+.bloque-shopify { margin-top: .5rem; }
+.faltan-dropi { display: flex; align-items: center; gap: 1rem; margin-top: 14px; padding: 1rem 1.25rem; border-radius: 20px; text-decoration: none; color: var(--texto);
+  border: 1px solid var(--borde); background: var(--superficie); box-shadow: var(--sombra); backdrop-filter: blur(14px); transition: transform .2s; }
+.faltan-dropi:hover { transform: translateY(-2px); }
+.faltan-num { font-size: 2.2rem; font-weight: 800; min-width: 3.2rem; text-align: center; color: var(--okc, #34d399); }
+.faltan-txt { display: grid; flex: 1; } .faltan-txt small { color: var(--suave); }
+.faltan-ir { font-weight: 700; color: var(--acento); }
+.faltan-dropi.hay { border-color: rgba(255,77,106,.5); background: linear-gradient(90deg, rgba(255,60,90,.12), var(--superficie) 60%); }
+.faltan-dropi.hay .faltan-num { color: #ff4d6a; }
+.faltan-dropi.alta { animation: pulso-rojo 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .faltan-dropi.alta { animation: none; } }
+@media (max-width: 820px) { .kpis-4, .kpis-2 { grid-template-columns: repeat(2, 1fr); } .kpis .kpi { padding: 1rem; border-radius: 18px; } .kpi .valor { font-size: 1.6rem; } .segmentos { display: flex; justify-content: space-between; } .faltan-dropi { padding: .9rem 1rem; } }
