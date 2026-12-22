@@ -18,8 +18,10 @@ const MENSAJES: Record<string, string> = {
 const fecha = (v: string) => new Date(v).toLocaleString("es-CO", { timeZone: "America/Bogota", dateStyle: "short", timeStyle: "short" });
 const dinero = (n: number, moneda: string) => new Intl.NumberFormat("es-CO", { style: "currency", currency: moneda, maximumFractionDigits: 0 }).format(n);
 
-export default async function Pedidos({ searchParams }: { searchParams: Promise<{ estado?: string; error?: string; ok?: string }> }) {
-  const { estado, error, ok } = await searchParams;
+export default async function Pedidos({ searchParams }: { searchParams: Promise<{ estado?: string; error?: string; ok?: string; pagina?: string }> }) {
+  const { estado, error, ok, pagina } = await searchParams;
+  const POR_PAGINA = 50;
+  const nPagina = Math.max(1, Number.parseInt(pagina ?? "1", 10) || 1);
   const supabase = await crearClienteServidor();
   // Todo con la sesión del usuario: la base (RLS) solo devuelve lo de su empresa. Esta pantalla solo LEE.
   const { data: conexion } = await supabase.from("conexiones").select("proveedor, modo, estado").eq("proveedor", "dropi").maybeSingle();
@@ -27,13 +29,16 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
   const dropiConectada = dropiOauth?.estado === "conectada";
   const { data: ultima } = await supabase.from("sincronizaciones")
     .select("estado, iniciada_en, leidos, creados, actualizados, error").order("iniciada_en", { ascending: false }).limit(1).maybeSingle();
-  const { data: todos } = await supabase.from("pedidos").select("estado");
-  const conteo = new Map<string, number>();
-  for (const p of todos ?? []) conteo.set(p.estado, (conteo.get(p.estado) ?? 0) + 1);
+  // Conteos exactos por estado (la lista completa pasa de 1.000 filas, el tope de una consulta normal).
+  const conteos = await Promise.all(Object.keys(ESTADOS).map(async (k) =>
+    [k, (await supabase.from("pedidos").select("id", { count: "exact", head: true }).eq("estado", k)).count ?? 0] as const));
+  const conteo = new Map<string, number>(conteos);
+  const total = conteos.reduce((a, [, n]) => a + n, 0);
 
   let consulta = supabase.from("pedidos")
-    .select("id, id_externo, estado, estado_externo, transportadora, guia, total, moneda, cliente_nombre, cliente_ciudad, actualizado_externo, pedido_historial(estado_externo, ocurrido_en)")
-    .order("actualizado_externo", { ascending: false }).limit(50);
+    .select("id, id_externo, estado, estado_externo, transportadora, guia, total, moneda, cliente_nombre, cliente_ciudad, creado_externo, actualizado_externo, pedido_historial(estado_externo, ocurrido_en)")
+    .order("creado_externo", { ascending: false }).order("id_externo", { ascending: false })
+    .range((nPagina - 1) * POR_PAGINA, nPagina * POR_PAGINA - 1);  // más reciente primero, como en Dropi
   if (estado && ESTADOS[estado]) consulta = consulta.eq("estado", estado);
   const { data: pedidos } = await consulta;
   const { data: plantillas } = await supabase.from("plantillas_mensaje").select("id, nombre").eq("activa", true).order("nombre");
@@ -71,7 +76,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
             </section>
 
             <nav aria-label="Filtrar por estado" className="filtros">
-              <a href="/pedidos" aria-current={!estado ? "page" : undefined}>Todos ({todos?.length ?? 0})</a>
+              <a href="/pedidos" aria-current={!estado ? "page" : undefined}>Todos ({total})</a>
               {Object.entries(ESTADOS).filter(([k]) => conteo.get(k)).map(([k, nombre]) => (
                 <a key={k} href={`/pedidos?estado=${k}`} aria-current={estado === k ? "page" : undefined}>{nombre} ({conteo.get(k)})</a>
               ))}
@@ -80,7 +85,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
             {pedidos?.length ? (
               <div className="tabla-caja" tabIndex={0} aria-label="Tabla de pedidos">
                 <table>
-                  <thead><tr><th>Pedido</th><th>Estado</th><th>Cliente</th><th>Transportadora</th><th className="num">Total</th><th>Actualizado</th><th>Mensaje</th></tr></thead>
+                  <thead><tr><th>Pedido</th><th>Estado</th><th>Cliente</th><th>Transportadora</th><th className="num">Total</th><th>Fecha del pedido</th><th>Último cambio</th><th>Mensaje</th></tr></thead>
                   <tbody>
                     {pedidos.map((p) => (
                       <tr key={p.id}>
@@ -97,6 +102,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
                         <td>{p.cliente_nombre}<br /><span className="suave">{p.cliente_ciudad}</span></td>
                         <td>{p.transportadora ?? "—"}</td>
                         <td className="num">{dinero(Number(p.total), p.moneda)}</td>
+                        <td>{fecha(p.creado_externo)}</td>
                         <td>{fecha(p.actualizado_externo)}</td>
                         <td>
                           {plantillas?.length ? (
@@ -113,6 +119,14 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
                 </table>
               </div>
             ) : <p className="suave">No hay pedidos en este estado.</p>}
+
+            {(nPagina > 1 || (pedidos?.length ?? 0) === POR_PAGINA) && (
+              <nav aria-label="Páginas" className="filtros">
+                {nPagina > 1 && <a href={`/pedidos?${new URLSearchParams({ ...(estado ? { estado } : {}), pagina: String(nPagina - 1) })}`}>← Más recientes</a>}
+                <span className="suave">Página {nPagina}</span>
+                {(pedidos?.length ?? 0) === POR_PAGINA && <a href={`/pedidos?${new URLSearchParams({ ...(estado ? { estado } : {}), pagina: String(nPagina + 1) })}`}>Más antiguos →</a>}
+              </nav>
+            )}
           </>
         )}
       </main>
