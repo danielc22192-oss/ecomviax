@@ -92,3 +92,49 @@ test("proveedor real: un formato ilegible falla en voz alta (sin datos) y una li
   assert.deepEqual(await mk("items[0]{order_id,status}:\ncount: 0").listarPedidos({}), []);
   assert.deepEqual(await mk('{"items":[]}').listarPedidos({}), []);
 });
+
+const LISTA = `items[2]:
+  - order_id: "2001"
+    status: SIN MOVIMIENTOS
+    customer_name: Ana Ficticia
+    customer_phone: "3000000000"
+    city: BOGOTA
+    total: 125910
+    currency: COP
+    payment_method: ""
+    shipping_company: ENVIA
+    created_at: "2026-12-17T12:39:05"
+    tracking_code: "TRK1"
+    products[1]:
+      - name: Camiseta
+        quantity: 1
+  - order_id: "2002"
+    status: "PENDIENTE CONFIRMACION"
+    customer_name: "Pérez, Luis"
+    city: CALI
+    total: 90000
+    currency: COP
+    shipping_company: ""
+    created_at: "2026-12-20T08:00:00"
+count: 2
+applied_range:
+  from: 2026-11-23`;
+
+test("parsearTabla también lee la forma de lista (- clave: valor), ignora objetos anidados y se detiene al terminar", () => {
+  const f = parsearTabla(LISTA);
+  assert.equal(f.length, 2);
+  assert.deepEqual([f[0]!.order_id, f[0]!.status, f[0]!.city, f[0]!.total, f[0]!.tracking_code], ["2001", "SIN MOVIMIENTOS", "BOGOTA", "125910", "TRK1"]);
+  assert.equal(f[0]!.name, undefined);
+  assert.equal(f[1]!.status, "PENDIENTE CONFIRMACION");
+  assert.equal(f[1]!.customer_name, "Pérez, Luis");
+  assert.equal(f[1]!.shipping_company, "");
+});
+
+test("proveedor real: lee pedidos de la forma de lista", async () => {
+  const p = crearProveedorDropiMcp({ llamar: async () => LISTA, ahora: () => new Date("2026-12-22T00:00:00Z") });
+  const l = await p.listarPedidos({});
+  assert.equal(l.length, 2);
+  assert.equal(l[0]!.transportadora, "ENVIA");
+  assert.equal(l[1]!.transportadora, null);
+  assert.equal(l[1]!.guia, null);
+});
