@@ -89,23 +89,21 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                 <button type="submit">Aplicar</button>
                 {!esMesActual && <a href="/" className="enlace-mes">Volver al mes actual</a>}
               </form>
-              <p className="suave nota-periodo">{esMesActual ? "Mes en curso: el corte se reinicia automáticamente cada mes." : "Rango personalizado."} Cuenta los pedidos creados entre {desde} y {hasta}.</p>
               <div className="kpis kpis-4">
-                <div className="kpi kpi-brillo"><div className="valor">{pTotal}</div><div className="etiqueta">Pedidos del periodo</div></div>
-                <div className="kpi"><div className="valor">{pEntregados}</div><div className="etiqueta">Entregados · {pct(pEntregados)}</div></div>
-                <div className="kpi kpi-malo"><div className="valor">{pCancelados}</div><div className="etiqueta">Cancelados · {pct(pCancelados)}</div></div>
-                <div className="kpi kpi-malo"><div className="valor">{pDevueltos}</div><div className="etiqueta">Devueltos · {pct(pDevueltos)}</div></div>
+                <div className="kpi kpi-brillo"><div className="etiqueta">Pedidos del periodo</div><div className="valor valor-grad">{pTotal}</div></div>
+                <div className="kpi"><div className="etiqueta">Entregados</div><div className="valor">{pEntregados}</div><div className="detalle ok">{pct(pEntregados)} del total</div></div>
+                <div className="kpi kpi-malo"><div className="etiqueta">Cancelados</div><div className="valor">{pCancelados}</div><div className="detalle">{pct(pCancelados)}</div></div>
+                <div className="kpi kpi-malo"><div className="etiqueta">Devueltos</div><div className="valor">{pDevueltos}</div><div className="detalle">{pct(pDevueltos)}</div></div>
               </div>
             </section>
             <ResumenShopify desde={desde} limiteSup={limiteSup} pedidosDropi={pTotal} />
             <section aria-label="En movimiento">
               <h2>En movimiento ahora</h2>
-              <p className="suave nota-periodo">No depende del periodo: es todo lo que está abierto en este momento.</p>
-              <div className="kpis">
-                <div className="kpi"><div className="valor">{r.alertas_abiertas}</div><div className="etiqueta">Alertas abiertas</div></div>
-                <div className="kpi"><div className="valor">{r.casos_abiertos}</div><div className="etiqueta">Casos abiertos</div></div>
-                <div className="kpi"><div className="valor">{r.mensajes_pendientes}</div><div className="etiqueta">Mensajes por aprobar</div></div>
-                <div className="kpi"><div className="valor">{new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(Number(r.valor_en_curso))}</div><div className="etiqueta">Valor de pedidos en curso</div></div>
+              <div className="kpis kpis-4">
+                <div className={`kpi${r.alertas_abiertas > 0 ? " kpi-malo" : ""}`}><div className="etiqueta">Alertas abiertas</div><div className="valor">{r.alertas_abiertas}</div></div>
+                <div className="kpi"><div className="etiqueta">Casos abiertos</div><div className="valor">{r.casos_abiertos}</div></div>
+                <div className="kpi"><div className="etiqueta">Mensajes por aprobar</div><div className="valor">{r.mensajes_pendientes}</div></div>
+                <div className="kpi"><div className="etiqueta">Valor en curso</div><div className="valor valor-moneda">{new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(Number(r.valor_en_curso))}</div></div>
               </div>
             </section>
           </>
