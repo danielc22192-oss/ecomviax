@@ -26,6 +26,36 @@ function separar(linea: string): string[] {
   return out.map((v) => v.trim());
 }
 
+function valor(v: string): string {
+  const t = v.trim();
+  return t.length >= 2 && t.startsWith('"') && t.endsWith('"') ? t.slice(1, -1).replace(/\\(["\\])/g, "$1") : t;
+}
+
+/** Forma "lista" de la respuesta (la que Dropi usa cuando hay varios pedidos): `- clave: valor` y claves indentadas.
+ *  Los objetos anidados (más indentados) se ignoran: solo importan los campos planos del pedido. */
+function parsearLista(lineas: string[]): Record<string, string>[] {
+  const filas: Record<string, string>[] = [];
+  let actual: Record<string, string> | null = null;
+  let sangriaGuion = -1, sangriaClave = -1;
+  for (const l of lineas) {
+    if (!l.trim()) continue;
+    const sangria = l.length - l.trimStart().length;
+    const guion = /^(\s*)- ([A-Za-z_]\w*):(?:\s(.*))?$/.exec(l);
+    if (guion && (sangriaGuion < 0 || guion[1]!.length === sangriaGuion)) {
+      sangriaGuion = guion[1]!.length;
+      sangriaClave = sangriaGuion + 2;
+      actual = {};
+      filas.push(actual);
+      if (guion[3]) actual[guion[2]!] = valor(guion[3]);
+      continue;
+    }
+    if (sangriaGuion < 0 || sangria < sangriaGuion || (sangria === sangriaGuion && !l.trimStart().startsWith("-"))) break; // terminó la lista
+    const clave = /^\s*([A-Za-z_]\w*):(?:\s(.*))?$/.exec(l);
+    if (actual && clave && sangria === sangriaClave && clave[2]) actual[clave[1]!] = valor(clave[2]);
+  }
+  return filas;
+}
+
 /** Convierte la respuesta de `list_orders` (tabla `items[N]{col,col}:` o JSON) en filas con nombre de columna. */
 export function parsearTabla(texto: string): Record<string, string>[] {
   const t = texto.trim();
@@ -35,6 +65,8 @@ export function parsearTabla(texto: string): Record<string, string>[] {
     return lista.map((o) => Object.fromEntries(Object.entries(o as Record<string, unknown>).map(([k, v]) => [k, v == null ? "" : String(v)])));
   }
   const lineas = texto.split(/\r?\n/);
+  const j = lineas.findIndex((l) => /^\s*items\[\d+\]:\s*$/.test(l));
+  if (j >= 0) return parsearLista(lineas.slice(j + 1));
   const i = lineas.findIndex((l) => /^\s*items\[\d+\]\{[^}]*\}:\s*$/.test(l));
   if (i < 0) return [];
   const cols = /\{([^}]*)\}/.exec(lineas[i]!)![1]!.split(",").map((c) => c.trim());
