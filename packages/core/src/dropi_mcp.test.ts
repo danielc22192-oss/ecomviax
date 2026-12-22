@@ -55,7 +55,7 @@ test("solo lectura: create_order y cualquier otra herramienta se bloquean sin ll
   assert.equal(llamadas.length, 0);
 });
 
-test("proveedor real: mapea pedidos, hora de Colombia, estado visto = ahora, y sin teléfono", async () => {
+test("proveedor real: mapea pedidos, hora de Colombia, estado visto = ahora, y el teléfono solo en memoria", async () => {
   const { f } = falsoServidor({ "0": TABLA });
   const c = crearClienteMcp({ token: "T", fetch: f });
   const ahora = () => new Date("2026-12-22T00:00:00Z");
@@ -71,7 +71,7 @@ test("proveedor real: mapea pedidos, hora de Colombia, estado visto = ahora, y s
   assert.equal(l[0]!.actualizadoEn, "2026-12-22T00:00:00.000Z");
   assert.equal(l[1]!.transportadora, null);
   assert.equal(l[1]!.guia, null);
-  assert.ok(!JSON.stringify(l).includes("3000000000"));
+  assert.equal(l[0]!.clienteTelefono, "3000000000");   // solo en memoria: el worker guarda únicamente su huella (hash)
 });
 
 test("proveedor real: pagina de 100 en 100 y respeta la ventana máxima de 90 días", async () => {
