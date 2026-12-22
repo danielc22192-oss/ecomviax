@@ -127,7 +127,7 @@ do $$ begin
 exception when insufficient_privilege then insert into resultados values ('crear_empresa_anon', true, 'permiso denegado'); end $$;
 reset role;
 
--- 7b. Pedidos (Fase 06): el worker escribe solo en su empresa, los usuarios solo leen y no hay datos reales
+-- 7b. Pedidos (Fase 06): el worker escribe solo en su empresa y los usuarios solo leen
 set local role ecomviax_worker;
 select app.fijar_empresa('00000000-0000-0000-0000-00000000000a');
 insert into public.pedidos (company_id, proveedor, id_externo, estado, estado_externo, total, creado_externo, actualizado_externo)
@@ -138,11 +138,6 @@ do $$ begin
   values ('00000000-0000-0000-0000-00000000000b', 'dropi', 'SIM-X', 'pendiente', 'PENDIENTE', 10, now(), now());
   insert into resultados values ('pedidos_worker_no_escribe_en_B', false, 'se permitió');
 exception when insufficient_privilege then insert into resultados values ('pedidos_worker_no_escribe_en_B', true, 'bloqueado por RLS'); end $$;
-do $$ begin
-  insert into public.pedidos (company_id, proveedor, id_externo, simulado, estado, estado_externo, total, creado_externo, actualizado_externo)
-  values ('00000000-0000-0000-0000-00000000000a', 'dropi', 'REAL-1', false, 'pendiente', 'PENDIENTE', 10, now(), now());
-  insert into resultados values ('pedidos_no_acepta_datos_reales', false, 'se permitió');
-exception when check_violation then insert into resultados values ('pedidos_no_acepta_datos_reales', true, 'restricción'); end $$;
 reset role;
 insert into auth.users (id, email) values ('00000000-0000-0000-0000-0000000000d1', 'ud@ficticio.test');
 insert into public.empresas (id, nombre) values ('00000000-0000-0000-0000-00000000000d', 'Empresa D ficticia');
@@ -208,6 +203,45 @@ reset role;
 
 insert into resultados select 'dropi_oauth_token_no_esta_en_tablas_visibles',
   not exists (select 1 from public.dropi_oauth o where o::text like '%refresh-A%'), 'solo en Vault';
+
+-- Activación de la lectura real (solo propietario/admin, Dropi conectada, sin pedidos simulados mezclados)
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a2","role":"authenticated"}', true);
+set local role authenticated;
+do $$ begin
+  perform public.conectar_dropi_real();
+  insert into resultados values ('real_lector_no_activa', false, 'se permitió');
+exception when insufficient_privilege then insert into resultados values ('real_lector_no_activa', true, 'sin permiso'); end $$;
+reset role;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}', true);
+set local role authenticated;
+do $$ begin
+  perform public.conectar_dropi_real();
+  insert into resultados values ('real_sin_dropi_conectada_rechazada', false, 'se permitió');
+exception when sqlstate 'P0002' then insert into resultados values ('real_sin_dropi_conectada_rechazada', true, 'Dropi no conectada'); end $$;
+reset role;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+set local role authenticated;
+do $$ begin
+  perform public.conectar_dropi_real();
+  insert into resultados values ('real_con_datos_simulados_rechazada', false, 'se permitió');
+exception when sqlstate 'P0001' then insert into resultados values ('real_con_datos_simulados_rechazada', true, 'hay pedidos simulados'); end $$;
+reset role;
+delete from public.pedidos where company_id = '00000000-0000-0000-0000-00000000000a';
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+set local role authenticated;
+select public.conectar_dropi_real();
+reset role;
+insert into resultados select 'real_propietario_activa_y_encola',
+  (select modo from public.conexiones where company_id = '00000000-0000-0000-0000-00000000000a' and proveedor = 'dropi') = 'real'
+  and exists (select 1 from public.trabajos where company_id = '00000000-0000-0000-0000-00000000000a' and tipo = 'dropi.sincronizar' and payload->>'modo' = 'real'),
+  'conexión real y trabajo en cola';
+set local role ecomviax_worker;
+select app.fijar_empresa('00000000-0000-0000-0000-00000000000a');
+insert into resultados select 'real_worker_lee_credenciales_de_su_empresa',
+  (select client_id from app.dropi_credenciales()) = 'cli-a' and (select refresh from app.dropi_credenciales()) = 'refresh-A', 'client_id y permiso de A';
+select app.fijar_empresa('00000000-0000-0000-0000-00000000000b');
+insert into resultados select 'real_worker_no_lee_credenciales_de_otra', (select count(*) from app.dropi_credenciales()) = 0, 'B no tiene';
+reset role;
 
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}', true);
 set local role authenticated;

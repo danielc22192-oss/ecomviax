@@ -1,4 +1,5 @@
 import { crearClienteServidor } from "@/lib/supabase/server";
+import { AvisoDatos } from "../_componentes/AvisoDatos";
 import { Menu } from "../_componentes/Menu";
 import { reconocer, cambiarRegla, cambiarAutomatizacion } from "./actions";
 
@@ -11,6 +12,8 @@ const TIPOS: Record<string, string> = { sin_movimiento: "Sin movimiento", noveda
 export default async function Alertas({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   const supabase = await crearClienteServidor();
+  const { data: conexionDatos } = await supabase.from("conexiones").select("modo").eq("proveedor", "dropi").maybeSingle();
+  const modoDatos = conexionDatos?.modo;
   const { data: alertas } = await supabase.from("alertas")
     .select("id, severidad, mensaje, estado, creada_en").neq("estado", "resuelta").order("creada_en", { ascending: false }).limit(100);
   const { data: reglas } = await supabase.from("reglas").select("id, tipo, nombre, horas, severidad, activa").order("tipo");
@@ -21,7 +24,7 @@ export default async function Alertas({ searchParams }: { searchParams: Promise<
     <div className="app">
       <Menu activo="alertas" />
       <main className="contenido">
-        <div className="cabecera"><h1>Alertas</h1><p className="suave">Reglas automáticas sobre los pedidos. No usan inteligencia artificial. <span className="aviso-simulado">Datos simulados</span></p></div>
+        <div className="cabecera"><h1>Alertas</h1><p className="suave">Reglas automáticas sobre los pedidos. No usan inteligencia artificial. <AvisoDatos modo={modoDatos} /></p></div>
         {error && <p role="alert" className="error">No se pudo completar la acción. Revisa tu rol.</p>}
 
         <h2>Abiertas</h2>

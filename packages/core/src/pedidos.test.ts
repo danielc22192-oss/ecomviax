@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { normalizarEstado, crearProveedorSimulado, crearProveedorReal, ESTADOS_PEDIDO } from "./index.ts";
+import { normalizarEstado, crearProveedorSimulado, ESTADOS_PEDIDO } from "./index.ts";
 
 test("normaliza estados genéricos y de transportadora del catálogo real de Dropi", () => {
   assert.equal(normalizarEstado("GUIA_GENERADA", null), "enviado");
@@ -38,6 +38,3 @@ test("al avanzar el tiempo los pedidos cambian de estado", async () => {
   assert.ok(antes.some((x, i) => x.estadoExterno !== despues[i]!.estadoExterno));
 });
 
-test("el proveedor real no lee nada", async () => {
-  await assert.rejects(crearProveedorReal().listarPedidos({}), /no autorizada/);
-});

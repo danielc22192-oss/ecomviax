@@ -1,4 +1,5 @@
 import { crearClienteServidor } from "@/lib/supabase/server";
+import { AvisoDatos } from "./_componentes/AvisoDatos";
 import { Menu } from "./_componentes/Menu";
 import { MapaOperacion, type PuntoMapa } from "./_componentes/MapaOperacion";
 import { crearEmpresa } from "./empresa-actions";
@@ -13,6 +14,8 @@ const ETIQUETAS: Record<string, string> = {
 export default async function Panel({ searchParams }: { searchParams: Promise<{ error?: string; desde?: string; hasta?: string }> }) {
   const { error, desde: desdeQ, hasta: hastaQ } = await searchParams;
   const supabase = await crearClienteServidor();
+  const { data: conexionDatos } = await supabase.from("conexiones").select("modo").eq("proveedor", "dropi").maybeSingle();
+  const modoDatos = conexionDatos?.modo;
   // Periodo del tablero: por defecto el mes en curso (Bogotá, UTC-5); el corte reinicia cada mes. Las alertas NO dependen del periodo.
   const hoyBogota = new Date(Date.now() - 5 * 3600_000).toISOString().slice(0, 10);
   const esFecha = (v?: string) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
@@ -71,7 +74,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
         {r && (
           <>
             <section aria-label="Periodo">
-              <h2>Periodo <span className="aviso-simulado">Datos simulados</span></h2>
+              <h2>Periodo <AvisoDatos modo={modoDatos} /></h2>
               <form method="get" className="periodo">
                 <label>Desde<input type="date" name="desde" defaultValue={desde} max={hoyBogota} /></label>
                 <label>Hasta<input type="date" name="hasta" defaultValue={hasta} max={hoyBogota} /></label>
@@ -100,7 +103,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
         )}
         {puntos.length > 0 && (
           <section aria-label="Mapa de la operación">
-            <h2>Mapa del periodo <span className="aviso-simulado">Datos simulados</span></h2>
+            <h2>Mapa del periodo <AvisoDatos modo={modoDatos} /></h2>
             <MapaOperacion puntos={puntos} />
           </section>
         )}

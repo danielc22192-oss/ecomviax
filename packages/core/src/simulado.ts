@@ -49,14 +49,3 @@ export function crearProveedorSimulado(opciones: { cantidad?: number; ahora?: ()
     },
   };
 }
-
-/** Proveedor real: NO implementado a propósito. Falla siempre hasta que el propietario autorice la lectura de datos reales. */
-export function crearProveedorReal(): ProveedorPedidos {
-  return {
-    nombre: "dropi",
-    modo: "real",
-    async listarPedidos() {
-      throw new Error("Lectura de datos reales no autorizada ni implementada (Fase 06 usa solo datos simulados)");
-    },
-  };
-}
