@@ -290,3 +290,26 @@ a.kpi { color: inherit; text-decoration: none; display: block; }
 @keyframes titila-campana { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,60,90,.0); border-color: rgba(255,77,106,.5); } 50% { box-shadow: 0 0 22px 4px rgba(255,60,90,.75); border-color: #ff4d6a; background: rgba(255,60,90,.22); } }
 @keyframes titila-numero { 50% { opacity: .35; } }
 @media (prefers-reduced-motion: reduce) { .campana-activa, .campana-activa .campana-n { animation: none; box-shadow: 0 0 14px rgba(255,60,90,.7); } }
+
+/* ===== Inicio futurista: mini-gráficas, foco de luz, borde giratorio, escáner ===== */
+@property --ang { syntax: "<angle>"; inherits: false; initial-value: 200deg; }
+.kpi .spark { display: block; width: 100%; height: 34px; margin-top: auto; overflow: visible; filter: drop-shadow(0 0 5px currentColor); }
+.kpi .spark polyline { stroke-dasharray: 1; stroke-dashoffset: 1; animation: trazo 1.6s .3s ease-out forwards; }
+.kpi .detalle.malo { color: #ff8a9b; }
+.kpis .kpi { --mx: 50%; --my: 0%; }
+.kpis .kpi > * { position: relative; z-index: 1; }
+.kpis .kpi::before { background: conic-gradient(from var(--ang), transparent 0 55%, #22d3ee, #a78bfa, transparent 85%); animation: gira 7s linear infinite; }
+.kpis .kpi.kpi-malo::before { background: conic-gradient(from var(--ang), transparent 0 55%, #ff4d6a, #a78bfa, transparent 85%); }
+.kpis .kpi::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 0; opacity: 0; transition: opacity .25s;
+  background: radial-gradient(260px circle at var(--mx) var(--my), rgba(125, 211, 252, .16), transparent 65%); }
+.kpis .kpi:hover::after { opacity: 1; }
+.kpi-brillo::after { opacity: 1; width: auto; height: auto; right: auto; top: auto; }
+.kpis .kpi .valor { animation: entra .7s var(--ret, 0ms) cubic-bezier(.2,.8,.2,1) both; }
+.kpis .kpi { animation: aparece .6s var(--ret, 0ms) ease-out both; }
+.kpis .kpi .escaner { display: none; }
+.kpis-4 .kpi:first-child .valor { text-shadow: 0 0 28px rgba(34, 211, 238, .55); }
+@keyframes gira { to { --ang: 560deg; } }
+@keyframes trazo { to { stroke-dashoffset: 0; } }
+@keyframes entra { from { opacity: 0; transform: translateY(8px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes aparece { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .kpis .kpi, .kpis .kpi::before, .kpis .kpi .valor, .kpi .spark polyline { animation: none; stroke-dashoffset: 0; } }
