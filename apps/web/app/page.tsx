@@ -24,6 +24,10 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   let hasta = esFecha(hastaQ) ? hastaQ! : hoyBogota;
   if (desde > hasta) [desde, hasta] = [hasta, desde];
   const limiteSup = new Date(Date.parse(hasta + "T00:00:00Z") + 86_400_000).toISOString().slice(0, 10);
+  const dia = (n: number) => new Date(Date.parse(hoyBogota + "T00:00:00Z") - n * 86_400_000).toISOString().slice(0, 10);
+  const presets = [
+    { t: "Hoy", d: hoyBogota, h: hoyBogota }, { t: "7 días", d: dia(6), h: hoyBogota }, { t: "Este mes", d: hoyBogota.slice(0, 8) + "01", h: hoyBogota },
+  ];
   const esMesActual = desde === hoyBogota.slice(0, 8) + "01" && hasta === hoyBogota;
   // Todo se consulta con la sesión del usuario: la base (RLS) solo devuelve lo de sus empresas.
   const { data: membresias } = await supabase.from("miembros").select("rol, empresas(id, nombre)");
@@ -76,6 +80,9 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
           <>
             <section aria-label="Periodo">
               <h2>Periodo <AvisoDatos modo={modoDatos} /></h2>
+              <div className="segmentos" role="group" aria-label="Periodos rápidos">
+                {presets.map((x) => <a key={x.t} href={`/?desde=${x.d}&hasta=${x.h}`} aria-current={x.d === desde && x.h === hasta ? "true" : undefined}>{x.t}</a>)}
+              </div>
               <form method="get" className="periodo">
                 <label>Desde<input type="date" name="desde" defaultValue={desde} max={hoyBogota} /></label>
                 <label>Hasta<input type="date" name="hasta" defaultValue={hasta} max={hoyBogota} /></label>
@@ -83,13 +90,14 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                 {!esMesActual && <a href="/" className="enlace-mes">Volver al mes actual</a>}
               </form>
               <p className="suave nota-periodo">{esMesActual ? "Mes en curso: el corte se reinicia automáticamente cada mes." : "Rango personalizado."} Cuenta los pedidos creados entre {desde} y {hasta}.</p>
-              <div className="kpis">
-                <div className="kpi"><div className="valor">{pTotal}</div><div className="etiqueta">Pedidos del periodo</div></div>
+              <div className="kpis kpis-4">
+                <div className="kpi kpi-brillo"><div className="valor">{pTotal}</div><div className="etiqueta">Pedidos del periodo</div></div>
                 <div className="kpi"><div className="valor">{pEntregados}</div><div className="etiqueta">Entregados · {pct(pEntregados)}</div></div>
                 <div className="kpi kpi-malo"><div className="valor">{pCancelados}</div><div className="etiqueta">Cancelados · {pct(pCancelados)}</div></div>
                 <div className="kpi kpi-malo"><div className="valor">{pDevueltos}</div><div className="etiqueta">Devueltos · {pct(pDevueltos)}</div></div>
               </div>
             </section>
+            <ResumenShopify desde={desde} limiteSup={limiteSup} pedidosDropi={pTotal} />
             <section aria-label="En movimiento">
               <h2>En movimiento ahora</h2>
               <p className="suave nota-periodo">No depende del periodo: es todo lo que está abierto en este momento.</p>
@@ -102,7 +110,6 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
             </section>
           </>
         )}
-        {r && <ResumenShopify />}
         {puntos.length > 0 && (
           <section aria-label="Mapa de la operación">
             <h2>Mapa del periodo <AvisoDatos modo={modoDatos} /></h2>
