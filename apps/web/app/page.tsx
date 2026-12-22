@@ -90,7 +90,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
                 {!esMesActual && <a href="/" className="enlace-mes">Volver al mes actual</a>}
               </form>
               <div className="kpis kpis-4">
-                <div className="kpi kpi-brillo"><div className="etiqueta">Pedidos del periodo</div><div className="valor valor-grad">{pTotal}</div></div>
+                <div className="kpi kpi-brillo"><div className="etiqueta">Pedidos del periodo</div><div className="valor valor-grad">{pTotal}</div><div className="detalle">en el periodo</div></div>
                 <div className="kpi"><div className="etiqueta">Entregados</div><div className="valor">{pEntregados}</div><div className="detalle ok">{pct(pEntregados)} del total</div></div>
                 <div className="kpi kpi-malo"><div className="etiqueta">Cancelados</div><div className="valor">{pCancelados}</div><div className="detalle">{pct(pCancelados)}</div></div>
                 <div className="kpi kpi-malo"><div className="etiqueta">Devueltos</div><div className="valor">{pDevueltos}</div><div className="detalle">{pct(pDevueltos)}</div></div>
