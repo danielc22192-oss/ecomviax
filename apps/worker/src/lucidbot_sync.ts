@@ -2,9 +2,14 @@
 // El token (LUCIDBOT_API_TOKEN) solo existe en el entorno del worker; nunca se guarda ni se registra.
 import { conEmpresa, type Pool } from "./db.js";
 import type { Manejador, Trabajo } from "./handlers.js";
+import { sincronizarDatos } from "./lucidbot_datos.js";
 
 export interface Elemento { id: string; nombre: string }
 export interface Catalogo { etiqueta: Elemento[]; flujo: Elemento[]; campo: Elemento[] }
+/** Error HTTP de LucidBot. No incluye el token. */
+export class ErrorLucidbot extends Error {
+  constructor(readonly estado: number, ruta: string) { super(`LucidBot respondió ${estado} en ${ruta.split("?")[0]}`); }
+}
 export type Leer = (ruta: string) => Promise<unknown>;
 
 /** Convierte la respuesta de LucidBot (lista de { id, name }) en elementos; ignora lo que no encaja. */
@@ -32,7 +37,7 @@ export function lectorHttp(base: string, token: string, f: typeof fetch = fetch)
   const raiz = base.replace(/\/+$/, "");
   return async (ruta) => {
     const r = await f(`${raiz}${ruta}`, { method: "GET", headers: { "X-ACCESS-TOKEN": token, accept: "application/json" }, signal: AbortSignal.timeout(20_000) });
-    if (!r.ok) throw new Error(`LucidBot respondió ${r.status} en ${ruta}`);
+    if (!r.ok) throw new ErrorLucidbot(r.status, ruta);
     return r.json();
   };
 }
@@ -60,11 +65,19 @@ async function marcarError(pool: Pool, empresa: string, mensaje: string): Promis
     `update public.lucidbot_vinculo set estado = 'error', ultimo_error = $2 where company_id = $1`, [empresa, mensaje.slice(0, 300)]));
 }
 
-/** Cola `lucidbot.sincronizar`: solo para la empresa dueña del token (LUCIDBOT_EMPRESA_ID). */
+/** Encola la próxima lectura. La clave usa bloques de 10 minutos: pulsar "Sincronizar ahora" no crea cadenas paralelas. */
+async function reprogramar(pool: Pool, empresa: string): Promise<void> {
+  await conEmpresa(pool, empresa, (c) => c.query(
+    `select app.encolar('lucidbot.sincronizar', '{}'::jsonb, 'lucidbot-auto-' || $1::text || '-' || (floor(extract(epoch from now()) / 600) + 1)::bigint,
+            to_timestamp((floor(extract(epoch from now()) / 600) + 1) * 600))`, [empresa]));
+}
+
+/** Cola `lucidbot.sincronizar`: solo para la empresa dueña del token (LUCIDBOT_EMPRESA_ID); se repite cada 10 minutos. */
 export function manejadoresLucidbotSync(
   pool: Pool,
   env: NodeJS.ProcessEnv = process.env,
   crearLector: (base: string, token: string) => Leer = lectorHttp,
+  log: (m: string, e?: Record<string, unknown>) => void = (m, e) => console.log(JSON.stringify({ at: new Date().toISOString(), service: "worker", message: m, ...e })),
 ): Record<string, Manejador> {
   return {
     "lucidbot.sincronizar": async (t: Trabajo) => {
@@ -72,11 +85,18 @@ export function manejadoresLucidbotSync(
       if (!token || !base) throw new Error("faltan las variables de LucidBot en el worker");
       if (!dueña || dueña !== t.company_id) throw new Error("el token de LucidBot no está asignado a esta empresa (LUCIDBOT_EMPRESA_ID)");
       try {
-        await guardarCatalogo(pool, t.company_id, await leerCatalogo(crearLector(base, token)));
+        const leer = crearLector(base, token);
+        const catalogo = await leerCatalogo(leer);
+        const r = await sincronizarDatos(pool, t.company_id, leer);
+        await guardarCatalogo(pool, t.company_id, catalogo);   // al final: deja el vínculo en "ok" solo si todo se leyó
+        log("lucidbot sincronizado", { ...r });
       } catch (e) {
-        await marcarError(pool, t.company_id, e instanceof Error ? e.message : "error desconocido");
-        throw e;
+        // No se relanza: el error queda visible en Integraciones y la siguiente vuelta (10 min) lo vuelve a intentar.
+        const mensaje = e instanceof Error ? e.message : "error desconocido";
+        await marcarError(pool, t.company_id, mensaje);
+        log("lucidbot no se pudo sincronizar", { error: mensaje });
       }
+      await reprogramar(pool, t.company_id);
     },
   };
 }

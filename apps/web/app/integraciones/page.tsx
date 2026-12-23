@@ -26,7 +26,7 @@ export default async function Integraciones({ searchParams }: { searchParams: Pr
   const { data: conexion } = await supabase.from("conexiones").select("modo").eq("proveedor", "dropi").maybeSingle();
   const lecturaReal = conexion?.modo === "real";
 
-  const { data: vinculo } = await supabase.from("lucidbot_vinculo").select("estado, ultima_sincronizacion, ultimo_error, etiquetas, flujos, campos").maybeSingle();
+  const { data: vinculo } = await supabase.from("lucidbot_vinculo").select("estado, ultima_sincronizacion, ultimo_error, etiquetas, flujos, campos, oportunidades, contactos, contactos_pendientes").maybeSingle();
   const { count: avisos } = await supabase.from("lucidbot_eventos").select("id", { count: "exact", head: true });
   const { data: ultimo } = await supabase.from("lucidbot_eventos").select("recibido_en").order("recibido_en", { ascending: false }).limit(1).maybeSingle();
 
@@ -38,7 +38,7 @@ export default async function Integraciones({ searchParams }: { searchParams: Pr
         {ok && <p role="status">Dropi quedó conectada con permiso de solo lectura de pedidos.</p>}
         {real && <p role="status">Lectura real activada. En unos segundos aparecerán tus pedidos reales en Pedidos.</p>}
         {desconectado && <p role="status">Dropi fue desconectada y se borró el permiso guardado.</p>}
-        {lucid === "ok" && <p role="status">LucidBot vinculado. En unos segundos aparecerán sus etiquetas y flujos.</p>}
+        {lucid === "ok" && <p role="status">LucidBot vinculado. La lectura tarda hasta 3 minutos; luego recarga la página.</p>}
         {lucid === "permiso" && <p role="alert" className="error">Solo el propietario o un administrador puede vincular LucidBot.</p>}
         {error && <p role="alert" className="error">{MENSAJES[error] ?? "No se pudo completar la conexión."}</p>}
 
@@ -81,11 +81,11 @@ export default async function Integraciones({ searchParams }: { searchParams: Pr
           </p>
           {vinculo?.estado === "error" && <p className="error" style={{ margin: ".25rem 0" }}>{vinculo.ultimo_error}</p>}
           <p className="suave" style={{ margin: ".25rem 0 .75rem" }}>
-            Permiso: <b>solo lectura</b>. ECOMVIAX lee etiquetas, flujos y campos, y recibe avisos de LucidBot; no envía nada a tus clientes.
+            Permiso: <b>solo lectura</b>. ECOMVIAX lee cada 10 minutos etiquetas, flujos, campos, el CRM y la hora del último mensaje de cada contacto; no lee el texto de los chats ni envía nada a tus clientes.
           </p>
           {vinculo && (
             <p style={{ margin: ".25rem 0 .75rem" }}>
-              Etiquetas: <b>{vinculo.etiquetas}</b> · Flujos: <b>{vinculo.flujos}</b> · Campos: <b>{vinculo.campos}</b> · Avisos recibidos: <b>{avisos ?? 0}</b>
+              Etiquetas: <b>{vinculo.etiquetas}</b> · Flujos: <b>{vinculo.flujos}</b> · Campos: <b>{vinculo.campos}</b> · Oportunidades del CRM: <b>{vinculo.oportunidades}</b> · Contactos: <b>{vinculo.contactos}</b>{vinculo.contactos_pendientes ? ` (faltan ${vinculo.contactos_pendientes})` : ""} · Avisos recibidos: <b>{avisos ?? 0}</b>
               {ultimo?.recibido_en ? <span className="suave"> (último {fecha(ultimo.recibido_en)})</span> : null}
             </p>
           )}

@@ -5,6 +5,8 @@ import { ResumenShopify } from "./_componentes/ResumenShopify";
 import { Spark } from "./_componentes/Spark";
 import { EfectosPanel } from "./_componentes/EfectosPanel";
 import { PanelLucidbot, datosLucidbot } from "./_componentes/PanelLucidbot";
+import { Periodo } from "./_componentes/Periodo";
+import { periodoDe } from "@/lib/periodo";
 import { periodoAnterior, serieDiaria, variacion } from "@/lib/serie";
 import { MapaOperacion, type PuntoMapa } from "./_componentes/MapaOperacion";
 import { crearEmpresa } from "./empresa-actions";
@@ -22,17 +24,8 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   const { data: conexionDatos } = await supabase.from("conexiones").select("modo").eq("proveedor", "dropi").maybeSingle();
   const modoDatos = conexionDatos?.modo;
   // Periodo del tablero: por defecto el mes en curso (Bogotá, UTC-5); el corte reinicia cada mes. Las alertas NO dependen del periodo.
-  const hoyBogota = new Date(Date.now() - 5 * 3600_000).toISOString().slice(0, 10);
-  const esFecha = (v?: string) => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
-  let desde = esFecha(desdeQ) ? desdeQ! : hoyBogota.slice(0, 8) + "01";
-  let hasta = esFecha(hastaQ) ? hastaQ! : hoyBogota;
-  if (desde > hasta) [desde, hasta] = [hasta, desde];
-  const limiteSup = new Date(Date.parse(hasta + "T00:00:00Z") + 86_400_000).toISOString().slice(0, 10);
-  const dia = (n: number) => new Date(Date.parse(hoyBogota + "T00:00:00Z") - n * 86_400_000).toISOString().slice(0, 10);
-  const presets = [
-    { t: "Hoy", d: hoyBogota, h: hoyBogota }, { t: "7 días", d: dia(6), h: hoyBogota }, { t: "Este mes", d: hoyBogota.slice(0, 8) + "01", h: hoyBogota },
-  ];
-  const esMesActual = desde === hoyBogota.slice(0, 8) + "01" && hasta === hoyBogota;
+  const p = periodoDe(desdeQ, hastaQ);
+  const { desde, hasta, limiteSup } = p;
   // Todo se consulta con la sesión del usuario: la base (RLS) solo devuelve lo de sus empresas.
   const { data: membresias } = await supabase.from("miembros").select("rol, empresas(id, nombre)");
   const periodo = new Date().toISOString().slice(0, 7) + "-01";
@@ -72,7 +65,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   const serTotal = serieDiaria(fechasDe(), desde, hasta), serEnt = serieDiaria(fechasDe("entregado"), desde, hasta);
   const serCan = serieDiaria(fechasDe("cancelado"), desde, hasta), serDev = serieDiaria(fechasDe("devuelto"), desde, hasta);
 
-  const lucid = membresias?.length ? await datosLucidbot() : null;
+  const lucid = membresias?.length ? await datosLucidbot(desde, limiteSup) : null;
 
   return (
     <div className="app">
@@ -95,15 +88,7 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
           <>
             <section aria-label="Periodo">
               <h2>Periodo <AvisoDatos modo={modoDatos} /></h2>
-              <div className="segmentos" role="group" aria-label="Periodos rápidos">
-                {presets.map((x) => <a key={x.t} href={`/?desde=${x.d}&hasta=${x.h}`} aria-current={x.d === desde && x.h === hasta ? "true" : undefined}>{x.t}</a>)}
-              </div>
-              <form method="get" className="periodo">
-                <label>Desde<input type="date" name="desde" defaultValue={desde} max={hoyBogota} /></label>
-                <label>Hasta<input type="date" name="hasta" defaultValue={hasta} max={hoyBogota} /></label>
-                <button type="submit">Aplicar</button>
-                {!esMesActual && <a href="/" className="enlace-mes">Volver al mes actual</a>}
-              </form>
+              <Periodo p={p} ruta="/" />
               <div className="kpis kpis-4">
                 <div className="kpi kpi-brillo"><div className="etiqueta">Pedidos del periodo</div><div className="valor valor-grad">{pTotal}</div>
                   <div className={`detalle ${varPed === null ? "" : varPed >= 0 ? "ok" : "malo"}`}>{varPed === null ? "en el periodo" : `${varPed >= 0 ? "▲" : "▼"} ${Math.abs(varPed).toString().replace(".", ",")} % vs. periodo anterior`}</div><Spark datos={serTotal} color="#22d3ee" /></div>
@@ -113,10 +98,11 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
               </div>
             </section>
             <ResumenShopify desde={desde} hasta={hasta} limiteSup={limiteSup} pedidosDropi={pTotal} serieDropi={serTotal} />
-            {lucid?.vinculado && (
+            {lucid?.vinculo && (
               <section aria-label="Efectividad de mensajes">
                 <h2>Efectividad de mensajes</h2>
-                <PanelLucidbot d={lucid} enlace />
+                <PanelLucidbot d={lucid} />
+                <p className="suave" style={{ marginTop: ".5rem" }}><a href={`/mensajes?desde=${desde}&hasta=${hasta}`}>Ver qué hacer en Mensajes</a></p>
               </section>
             )}
             <section aria-label="En movimiento">
