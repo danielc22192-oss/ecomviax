@@ -313,3 +313,12 @@ a.kpi { color: inherit; text-decoration: none; display: block; }
 @keyframes entra { from { opacity: 0; transform: translateY(8px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes aparece { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .kpis .kpi, .kpis .kpi::before, .kpis .kpi .valor, .kpi .spark polyline { animation: none; stroke-dashoffset: 0; } }
+
+/* LucidBot: barras de porcentaje y pestañas de Mensajes */
+.barra-pct { height: 6px; border-radius: 999px; background: var(--borde); margin: .45rem 0 .3rem; overflow: hidden; }
+.barra-pct span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #34d399, #38bdf8); transition: width .6s ease; }
+.barra-pct span.malo { background: #ff4d6a; }
+.pestanas { display: flex; gap: .4rem; flex-wrap: wrap; margin: 0 0 1rem; }
+.pestanas a { padding: .4rem .9rem; border: 1px solid var(--borde); border-radius: 999px; color: var(--suave); text-decoration: none; font-size: .9rem; }
+.pestanas a[aria-current="page"] { color: var(--texto); border-color: var(--acento); background: var(--acento-claro); }
+@media (prefers-reduced-motion: reduce) { .barra-pct span { transition: none; } }

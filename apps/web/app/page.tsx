@@ -4,6 +4,7 @@ import { Menu } from "./_componentes/Menu";
 import { ResumenShopify } from "./_componentes/ResumenShopify";
 import { Spark } from "./_componentes/Spark";
 import { EfectosPanel } from "./_componentes/EfectosPanel";
+import { PanelLucidbot, datosLucidbot } from "./_componentes/PanelLucidbot";
 import { periodoAnterior, serieDiaria, variacion } from "@/lib/serie";
 import { MapaOperacion, type PuntoMapa } from "./_componentes/MapaOperacion";
 import { crearEmpresa } from "./empresa-actions";
@@ -71,6 +72,8 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
   const serTotal = serieDiaria(fechasDe(), desde, hasta), serEnt = serieDiaria(fechasDe("entregado"), desde, hasta);
   const serCan = serieDiaria(fechasDe("cancelado"), desde, hasta), serDev = serieDiaria(fechasDe("devuelto"), desde, hasta);
 
+  const lucid = membresias?.length ? await datosLucidbot() : null;
+
   return (
     <div className="app">
       <EfectosPanel />
@@ -110,6 +113,12 @@ export default async function Panel({ searchParams }: { searchParams: Promise<{ 
               </div>
             </section>
             <ResumenShopify desde={desde} hasta={hasta} limiteSup={limiteSup} pedidosDropi={pTotal} serieDropi={serTotal} />
+            {lucid?.vinculado && (
+              <section aria-label="Efectividad de mensajes">
+                <h2>Efectividad de mensajes</h2>
+                <PanelLucidbot d={lucid} enlace />
+              </section>
+            )}
             <section aria-label="En movimiento">
               <h2>En movimiento ahora</h2>
               <div className="kpis kpis-4">
