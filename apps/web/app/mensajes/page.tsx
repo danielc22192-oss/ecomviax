@@ -2,8 +2,10 @@ import { crearClienteServidor } from "@/lib/supabase/server";
 import { Menu } from "../_componentes/Menu";
 import Link from "next/link";
 import { decidirMensaje } from "./actions";
-import { PanelLucidbot, datosLucidbot } from "../_componentes/PanelLucidbot";
-import { filasDe, type Grupo } from "@/lib/lucidbot";
+import { Barra, PanelLucidbot, datosLucidbot } from "../_componentes/PanelLucidbot";
+import { Periodo } from "../_componentes/Periodo";
+import { con, GRUPOS, situacion, type Contacto } from "@/lib/lucidbot";
+import { periodoDe } from "@/lib/periodo";
 
 export const dynamic = "force-dynamic";
 
@@ -13,15 +15,32 @@ const ESTADOS: Record<string, string> = {
 };
 
 const PESTANAS = [["resumen", "Resumen"], ["alertas", "Alertas"], ["seguimiento", "En seguimiento"], ["tareas", "Tareas realizadas"], ["aprobaciones", "Aprobaciones"]] as const;
-const TITULOS: Record<string, string> = { alertas: "Fallas del bot y casos que requieren atención", seguimiento: "Contactos sin respuesta (Inactividad 3)", tareas: "Tareas realizadas" };
+const TITULOS: Record<string, string> = { alertas: "Contactos que requieren atención", seguimiento: "Dejaron de contestar (Inactividad 1, 2 y 3)", tareas: "Tareas realizadas por el bot" };
+const NIVELES = { urgente: "Urgente", revisar: "Revisar", mejorar: "Mejorar" } as const;
+const MAX = 200;
 
-export default async function Mensajes({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string; v?: string }> }) {
-  const { error, ok, v } = await searchParams;
-  const vista = PESTANAS.some(([id]) => id === v) ? v! : "resumen";
+/** Motivos por los que un contacto aparece en una pestaña; vacío = no aparece. */
+function motivos(c: Contacto, vista: string): string[] {
+  const suyas = (ts: readonly string[]) => c.etiquetas.filter((e) => ts.some((t) => con({ ...c, etiquetas: [e] }, [t])));
+  if (vista === "seguimiento") return suyas(GRUPOS.seguimiento);
+  if (vista === "tareas") return suyas(GRUPOS.tareas);
+  const s = situacion(c), r: string[] = [];
+  if (s === "sin_respuesta") r.push("Sin respuesta");
+  if (s === "sin_mensaje") r.push("Sin ningún mensaje");
+  r.push(...suyas(GRUPOS.fallas));
+  if (con(c, ["Novedad"]) && !con(c, ["Novedad solucionada", "Entregado", "Devuelto"])) r.push("Novedad");
+  if (con(c, ["Oficina"]) && !con(c, ["Entregado", "Devuelto"])) r.push("Oficina");
+  return r;
+}
+
+export default async function Mensajes({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string; v?: string; desde?: string; hasta?: string }> }) {
+  const { error, ok, v, desde, hasta } = await searchParams;
+  const vista: string = PESTANAS.some(([id]) => id === v) ? v! : error || ok ? "aprobaciones" : "resumen";
+  const p = periodoDe(desde, hasta);
+  const enlace = (id: string) => `/mensajes?v=${id}&desde=${p.desde}&hasta=${p.hasta}`;
   const supabase = await crearClienteServidor();
-  const lucid = vista === "aprobaciones" ? null : await datosLucidbot();
-  const grupos: Grupo[] = vista === "alertas" ? ["fallas", "atencion"] : vista === "seguimiento" ? ["seguimiento"] : vista === "tareas" ? ["tareas"] : [];
-  const filas = lucid ? grupos.flatMap((g) => filasDe(lucid.eventos, g)).sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 100) : [];
+  const lucid = vista === "aprobaciones" ? null : await datosLucidbot(p.desde, p.limiteSup);
+  const filas = lucid && vista !== "resumen" ? lucid.contactos.map((c) => ({ c, m: motivos(c, vista) })).filter((f) => f.m.length) : [];
   const { data: mensajes } = await supabase.from("mensajes")
     .select("id, canal, texto, estado, accion_id, creado_en, enviado_en, pedidos(id_externo)").order("creado_en", { ascending: false }).limit(50);
 
@@ -31,23 +50,55 @@ export default async function Mensajes({ searchParams }: { searchParams: Promise
       <main className="contenido">
         <div className="cabecera"><h1>Mensajes</h1></div>
         <nav className="pestanas" aria-label="Secciones de Mensajes">
-          {PESTANAS.map(([id, t]) => <Link key={id} href={`/mensajes?v=${id}`} aria-current={vista === id ? "page" : undefined}>{t}</Link>)}
+          {PESTANAS.map(([id, t]) => <Link key={id} href={enlace(id)} aria-current={vista === id ? "page" : undefined}>{t}</Link>)}
         </nav>
-        {lucid && vista === "resumen" && (
-          <section aria-label="Resumen de LucidBot">
-            <h2>Cómo va LucidBot</h2>
-            <PanelLucidbot d={lucid} />
-            <p className="suave" style={{ marginTop: ".75rem" }}>Los botones para enviar flujos llegan en la siguiente etapa, con tu aprobación en cada envío. Ahora todo es solo lectura.</p>
+        {lucid && (
+          <section aria-label="Periodo">
+            <Periodo p={p} ruta="/mensajes" extra={{ v: vista }} />
+            {lucid.vinculo?.estado === "error" && <p role="alert" className="error">La última lectura de LucidBot falló; estos datos pueden estar atrasados. Mira el detalle en <Link href="/integraciones">Integraciones</Link>.</p>}
+            {lucid.vinculo?.ultima_sincronizacion && <p className="suave">Datos leídos de LucidBot el {fecha(lucid.vinculo.ultima_sincronizacion)}.</p>}
           </section>
+        )}
+        {lucid && vista === "resumen" && (
+          <>
+            <section aria-label="Resumen de LucidBot">
+              <PanelLucidbot d={lucid} />
+              <p className="suave" style={{ marginTop: ".5rem" }}>Efectividad: de los contactos con actividad en el periodo, cuántos no tienen un mensaje del cliente esperando respuesta. Un “gracias” final también cuenta como pendiente. Solo incluye contactos que están en tu CRM de LucidBot.</p>
+            </section>
+            <section aria-label="Agente de mensajes">
+              <h2>Agente de mensajes: qué hacer</h2>
+              {lucid.consejos.length ? lucid.consejos.map((x) => (
+                <div key={x.titulo} className="tarjeta">
+                  <strong>{x.titulo}</strong> <span className="suave">· {NIVELES[x.nivel]}</span>
+                  <p style={{ margin: ".25rem 0 0" }}>{x.detalle}{x.vista && <> <Link href={enlace(x.vista)}>Ver contactos</Link></>}</p>
+                </div>
+              )) : <p className="suave">{lucid.contactos.length ? "Nada pendiente en este periodo." : "Sin contactos en este periodo."}</p>}
+            </section>
+            {lucid.pipelines.length > 0 && (
+              <section aria-label="CRM de LucidBot">
+                <h2>Tu CRM por etapas</h2>
+                {lucid.pipelines.map((x) => (
+                  <div key={x.pipeline} className="tarjeta">
+                    <strong>{x.pipeline}</strong> <span className="suave">· {x.total} oportunidades{x.efectividad !== null && ` · ${x.efectividad} % atendidos`}</span>
+                    {x.etapas.map((e) => (
+                      <div key={e.etapa} style={{ marginTop: ".5rem" }}>{e.etapa}: <b>{e.n}</b> <span className="suave">({Math.round((e.n / x.total) * 100)} %)</span><Barra valor={Math.round((e.n / x.total) * 100)} /></div>
+                    ))}
+                  </div>
+                ))}
+              </section>
+            )}
+          </>
         )}
         {lucid && vista !== "resumen" && (
           <section aria-label={TITULOS[vista]}>
-            <h2>{TITULOS[vista]}</h2>
-            {!lucid.vinculado ? <p className="suave">Vincula LucidBot en <Link href="/integraciones">Integraciones</Link>.</p> : filas.length ? filas.map((f, i) => (
-              <section key={i} className="tarjeta">
-                <strong>{f.etiquetas.join(", ")}</strong> <span className="suave">· contacto {f.contacto} · {fecha(f.fecha)}</span>
-              </section>
-            )) : <p className="suave">Sin avisos en los últimos 30 días.</p>}
+            <h2>{TITULOS[vista]} <span className="suave">({filas.length})</span></h2>
+            {!lucid.vinculo ? <p className="suave">Vincula LucidBot en <Link href="/integraciones">Integraciones</Link>.</p> : filas.length ? filas.slice(0, MAX).map(({ c, m }) => (
+              <div key={c.id_externo} className="tarjeta">
+                <strong>{c.nombre || `Contacto ${c.id_externo}`}</strong> <span className="suave">· {m.join(", ")}</span>
+                <p className="suave" style={{ margin: ".25rem 0 0" }}>Cliente: {c.ultima_interaccion ? fecha(c.ultima_interaccion) : "sin escribir"} · Último enviado: {c.ultimo_enviado ? fecha(c.ultimo_enviado) : "ninguno"}</p>
+              </div>
+            )) : <p className="suave">Ningún contacto en este periodo.</p>}
+            {filas.length > MAX && <p className="suave">Se muestran los {MAX} más recientes. Acorta el periodo para ver el resto.</p>}
           </section>
         )}
         {vista === "aprobaciones" && <>

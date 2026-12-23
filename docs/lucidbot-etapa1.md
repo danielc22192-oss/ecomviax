@@ -12,3 +12,10 @@ Objetivo: recibir y guardar los avisos (webhooks) de LucidBot para el futuro "Ag
 - Integraciones → "Vincular LucidBot" (propietario/admin) llama a `vincular_lucidbot()`, que crea `lucidbot_vinculo` y encola `lucidbot.sincronizar`.
 - El worker hace solo GET a `/accounts/tags`, `/accounts/flows` y `/accounts/custom_fields` con `X-ACCESS-TOKEN` (variable `LUCIDBOT_API_TOKEN`, nunca en la base) y guarda el catálogo en `lucidbot_catalogo` (RLS por empresa).
 - Solo corre para la empresa de `LUCIDBOT_EMPRESA_ID`. "Sincronizar ahora" repite la lectura. No envía nada a clientes.
+
+## Datos reales por API (cada 10 minutos)
+- `lucidbot.sincronizar` lee además `/pipelines`, `/pipelines/{id}/opportunities` y `/contacts/{id}` (solo GET) y guarda `lucidbot_oportunidades` y `lucidbot_contactos` (RLS por empresa). Del contacto: id, nombre, canal, horas y etiquetas; nunca teléfono, correo ni texto de chats.
+- Límite de la API: no existe una lista general de contactos. Solo se ven los que están en el CRM o llegaron por un aviso.
+- Cada vuelta dedica hasta 2 minutos a contactos (primero los nunca leídos); el resto sigue en la siguiente. Un 429 frena la vuelta sin error.
+- Efectividad = contactos con actividad en el periodo cuyo último movimiento no es un mensaje del cliente sin contestar (`last_interaction` > `last_sent`, con 5 minutos de margen).
+- Agente de mensajes: reglas fijas en `apps/web/lib/lucidbot.ts`, sin IA ni costo. No envía nada.
