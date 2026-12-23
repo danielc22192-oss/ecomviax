@@ -7,6 +7,7 @@ import { manejadoresSincronizacion } from "./sincronizacion.js";
 import { manejadoresReglas } from "./reglas.js";
 import { manejadoresMensajeria } from "./mensajeria.js";
 import { manejadoresShopify } from "./shopify.js";
+import { servidorLucidbot } from "./lucidbot.js";
 
 const HEARTBEAT_MS = 30_000;
 const CICLO_MS = 5_000;
@@ -21,6 +22,9 @@ const timer = setInterval(() => log("latido"), HEARTBEAT_MS);
 
 const url = process.env.WORKER_DATABASE_URL;
 const pool = url ? crearPool(url) : undefined;
+const claveLucid = process.env.LUCIDBOT_WEBHOOK_SECRET, empresaLucid = process.env.LUCIDBOT_EMPRESA_ID;
+const servidor = pool && claveLucid && empresaLucid ? servidorLucidbot(pool, empresaLucid, claveLucid, log) : undefined;
+servidor?.listen(Number(process.env.PORT ?? 3000), () => log("receptor de lucidbot activo"));
 let detenido = false;
 let activo: Promise<void> = Promise.resolve();
 
@@ -42,6 +46,7 @@ async function shutdown(signal: string): Promise<void> {
   log(`recibida la señal ${signal}, apagando`);
   detenido = true;
   clearInterval(timer);
+  servidor?.close();
   await Promise.race([activo, new Promise((r) => setTimeout(r, 10_000))]);
   await pool?.end().catch(() => undefined);
   process.exit(0);
