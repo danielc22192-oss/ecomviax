@@ -25,7 +25,7 @@ const CONSULTA = `query($q:String!,$after:String){
   orders(first:100, after:$after, query:$q, sortKey:CREATED_AT){
     nodes{ id name createdAt cancelledAt displayFinancialStatus
       totalPriceSet{ shopMoney{ amount currencyCode } }
-      phone shippingAddress{ name phone } customer{ displayName phone } }
+      phone shippingAddress{ name phone } }
     pageInfo{ hasNextPage endCursor }
   }
 }`;
@@ -63,8 +63,8 @@ export async function listarPedidosShopify(c: ClienteShopify, token: string, dia
         idExterno: String(n.id).split("/").pop()!, numero: String(n.name ?? ""), creadoEn: n.createdAt,
         cancelado: Boolean(n.cancelledAt), estadoPago: String(n.displayFinancialStatus ?? ""),
         total: Number(m?.amount) || 0, moneda: m?.currencyCode ?? "COP",
-        clienteNombre: n.shippingAddress?.name ?? n.customer?.displayName ?? "",
-        clienteTelefono: n.shippingAddress?.phone ?? n.phone ?? n.customer?.phone ?? "",
+        clienteNombre: n.shippingAddress?.name ?? "",
+        clienteTelefono: n.shippingAddress?.phone ?? n.phone ?? "",
       });
     }
     if (!j.data.orders.pageInfo.hasNextPage) return lista;
