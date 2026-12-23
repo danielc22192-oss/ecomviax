@@ -8,6 +8,7 @@ import { manejadoresReglas } from "./reglas.js";
 import { manejadoresMensajeria } from "./mensajeria.js";
 import { manejadoresShopify } from "./shopify.js";
 import { servidorLucidbot } from "./lucidbot.js";
+import { manejadoresLucidbotSync } from "./lucidbot_sync.js";
 
 const HEARTBEAT_MS = 30_000;
 const CICLO_MS = 5_000;
@@ -32,7 +33,7 @@ if (pool) {
   const bucle = async () => {
     while (!detenido) {
       try {
-        await ciclo(pool, { workerId, manejadores: { ...manejadoresVerificacion, ...manejadoresSincronizacion(pool), ...manejadoresReglas(pool), ...manejadoresMensajeria(pool), ...manejadoresShopify(pool) }, log });
+        await ciclo(pool, { workerId, manejadores: { ...manejadoresVerificacion, ...manejadoresSincronizacion(pool), ...manejadoresReglas(pool), ...manejadoresMensajeria(pool), ...manejadoresShopify(pool), ...manejadoresLucidbotSync(pool) }, log });
       } catch (e) {
         log("error en el ciclo", { error: String(e) });
       }
