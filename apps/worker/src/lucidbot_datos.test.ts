@@ -42,6 +42,7 @@ test("lucidbot.sincronizar guarda datos reales, aísla empresas, borra lo que ya
     if (ruta === "/pipelines") return { data: [{ id: 9, name: "P" }] };
     if (ruta.startsWith("/pipelines/9/")) return { data: ruta.endsWith("offset=0") ? ops : [] };
     if (ruta === "/contacts/13") throw new ErrorLucidbot(404, ruta);
+    if (ruta.endsWith("/tags")) return ruta === "/contacts/11/tags" ? [{ id: 1, name: "Novedad" }] : [];
     if (ruta.startsWith("/contacts/")) return { id: Number(ruta.slice(10)), first_name: "C", last_sent: 1766458800000, last_interaction: 1766458900000, tags: [] };
     return [{ id: 1, name: "x" }];
   };
@@ -51,6 +52,7 @@ test("lucidbot.sincronizar guarda datos reales, aísla empresas, borra lo que ya
   await m(trabajo(A));
   const v = async () => (await q("select estado, oportunidades, contactos, contactos_pendientes, ultimo_error from public.lucidbot_vinculo where company_id=$1", [A]))[0];
   assert.deepEqual(await v(), { estado: "ok", oportunidades: 3, contactos: 2, contactos_pendientes: 0, ultimo_error: null });
+  assert.deepEqual((await q("select etiquetas from public.lucidbot_contactos where company_id=$1 order by id_externo", [A])).map((r) => r.etiquetas), [["Novedad"], []]);
   ops = ops.slice(0, 1);
   await m(trabajo(A));
   assert.equal((await v()).oportunidades, 1);

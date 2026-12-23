@@ -95,6 +95,8 @@ export async function sincronizarDatos(pool: Pool, empresa: string, leer: Leer, 
       const id = ids[siguiente++]!;
       try {
         const x = aContacto(await leer(`/contacts/${encodeURIComponent(id)}`));
+        // El contacto llega sin etiquetas en la práctica: se leen de su propia ruta.
+        if (x && !x.etiquetas.length) x.etiquetas = aElementos(lista(await leer(`/contacts/${encodeURIComponent(id)}/tags`))).map((t) => t.nombre);
         if (x) { await guardarContacto(pool, empresa, { ...x, id }); leidos++; }
       } catch (e) {
         if (e instanceof ErrorLucidbot && (e.estado === 400 || e.estado === 404)) { inexistentes++; continue; }   // contacto borrado en LucidBot

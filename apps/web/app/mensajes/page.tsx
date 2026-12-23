@@ -3,6 +3,7 @@ import { Menu } from "../_componentes/Menu";
 import Link from "next/link";
 import { decidirMensaje } from "./actions";
 import { Barra, PanelLucidbot, datosLucidbot } from "../_componentes/PanelLucidbot";
+import { ListaContactos } from "../_componentes/EnviarPlantilla";
 import { Periodo } from "../_componentes/Periodo";
 import { con, GRUPOS, situacion, type Contacto } from "@/lib/lucidbot";
 import { periodoDe } from "@/lib/periodo";
@@ -14,8 +15,12 @@ const ESTADOS: Record<string, string> = {
   pendiente_aprobacion: "Esperando aprobación", enviado: "Enviado (simulado)", fallido: "Falló", rechazado: "Rechazado", vencido: "Venció",
 };
 
-const PESTANAS = [["resumen", "Resumen"], ["alertas", "Alertas"], ["seguimiento", "En seguimiento"], ["tareas", "Tareas realizadas"], ["aprobaciones", "Aprobaciones"]] as const;
-const TITULOS: Record<string, string> = { alertas: "Contactos que requieren atención", seguimiento: "Dejaron de contestar (Inactividad 1, 2 y 3)", tareas: "Tareas realizadas por el bot" };
+const ENVIOS: Record<string, string> = {
+  aprobada: "En camino", ejecutando: "En camino", ejecutada: "Aceptado por LucidBot", fallida: "LucidBot lo rechazó", vencida: "Venció sin enviarse", resultado_desconocido: "Sin confirmar: revísalo en LucidBot",
+};
+
+const PESTANAS = [["resumen", "Resumen"], ["enviar", "Enviar plantilla"], ["alertas", "Alertas"], ["seguimiento", "En seguimiento"], ["tareas", "Tareas realizadas"], ["aprobaciones", "Aprobaciones"]] as const;
+const TITULOS: Record<string, string> = { enviar: "Elige un contacto", alertas: "Contactos que requieren atención", seguimiento: "Dejaron de contestar (Inactividad 1, 2 y 3)", tareas: "Tareas realizadas por el bot" };
 const NIVELES = { urgente: "Urgente", revisar: "Revisar", mejorar: "Mejorar" } as const;
 const MAX = 200;
 
@@ -33,6 +38,10 @@ function motivos(c: Contacto, vista: string): string[] {
   return r;
 }
 
+/** En WhatsApp el id es el teléfono: sin nombre, solo se muestran los últimos 4 dígitos. */
+const nombreDe = (c: Contacto) => c.nombre || `Contacto terminado en ${c.id_externo.slice(-4)}`;
+const DIA_MS = 24 * 3600_000;
+
 export default async function Mensajes({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string; v?: string; desde?: string; hasta?: string }> }) {
   const { error, ok, v, desde, hasta } = await searchParams;
   const vista: string = PESTANAS.some(([id]) => id === v) ? v! : error || ok ? "aprobaciones" : "resumen";
@@ -40,7 +49,14 @@ export default async function Mensajes({ searchParams }: { searchParams: Promise
   const enlace = (id: string) => `/mensajes?v=${id}&desde=${p.desde}&hasta=${p.hasta}`;
   const supabase = await crearClienteServidor();
   const lucid = vista === "aprobaciones" ? null : await datosLucidbot(p.desde, p.limiteSup);
-  const filas = lucid && vista !== "resumen" ? lucid.contactos.map((c) => ({ c, m: motivos(c, vista) })).filter((f) => f.m.length) : [];
+  const filas = lucid && vista !== "resumen" ? lucid.contactos.map((c) => ({ c, m: motivos(c, vista) })).filter((f) => vista === "enviar" || f.m.length) : [];
+  const conEnvio = lucid !== null && vista !== "resumen";
+  const { data: flujos } = conEnvio ? await supabase.from("lucidbot_catalogo").select("id_externo, nombre").eq("enviable", true).order("nombre") : { data: null };
+  const plantillas = (flujos ?? []).map((f) => ({ id: f.id_externo as string, nombre: (f.nombre as string).replace(/\s*-\s*LucidSales$/i, "") }));
+  const { data: envios } = vista === "enviar"
+    ? await supabase.from("acciones").select("id, estado, creado_en, contacto:payload->>contacto, flujo:payload->>flujo").eq("tipo", "lucidbot.enviar_plantilla").order("creado_en", { ascending: false }).limit(20)
+    : { data: null };
+  const ahora = new Date().getTime();
   const { data: mensajes } = await supabase.from("mensajes")
     .select("id, canal, texto, estado, accion_id, creado_en, enviado_en, pedidos(id_externo)").order("creado_en", { ascending: false }).limit(50);
 
@@ -89,16 +105,23 @@ export default async function Mensajes({ searchParams }: { searchParams: Promise
             )}
           </>
         )}
+        {vista === "enviar" && !!envios?.length && (
+          <section aria-label="Últimos envíos">
+            <h2>Últimos envíos</h2>
+            <div className="tarjeta">
+              {envios.map((e) => <p key={e.id} style={{ margin: ".3rem 0" }}><b>{String(e.flujo).replace(/\s*-\s*LucidSales$/i, "")}</b> a {e.contacto || "contacto sin nombre"} <span className="suave">· {fecha(e.creado_en)} · {ENVIOS[e.estado] ?? e.estado}</span></p>)}
+            </div>
+          </section>
+        )}
         {lucid && vista !== "resumen" && (
           <section aria-label={TITULOS[vista]}>
             <h2>{TITULOS[vista]} <span className="suave">({filas.length})</span></h2>
-            {!lucid.vinculo ? <p className="suave">Vincula LucidBot en <Link href="/integraciones">Integraciones</Link>.</p> : filas.length ? filas.slice(0, MAX).map(({ c, m }) => (
-              <div key={c.id_externo} className="tarjeta">
-                <strong>{c.nombre || `Contacto ${c.id_externo}`}</strong> <span className="suave">· {m.join(", ")}</span>
-                <p className="suave" style={{ margin: ".25rem 0 0" }}>Cliente: {c.ultima_interaccion ? fecha(c.ultima_interaccion) : "sin escribir"} · Último enviado: {c.ultimo_enviado ? fecha(c.ultimo_enviado) : "ninguno"}</p>
-              </div>
-            )) : <p className="suave">Ningún contacto en este periodo.</p>}
-            {filas.length > MAX && <p className="suave">Se muestran los {MAX} más recientes. Acorta el periodo para ver el resto.</p>}
+            {!lucid.vinculo ? <p className="suave">Vincula LucidBot en <Link href="/integraciones">Integraciones</Link>.</p> : filas.length ? (
+              <ListaContactos max={MAX} plantillas={plantillas} filas={filas.map(({ c, m }) => ({
+                id: c.id_externo, nombre: nombreDe(c), motivos: m.join(", "), fuera24h: !c.ultima_interaccion || ahora - Date.parse(c.ultima_interaccion) > DIA_MS,
+                tiempos: `Cliente: ${c.ultima_interaccion ? fecha(c.ultima_interaccion) : "sin escribir"} · Último enviado: ${c.ultimo_enviado ? fecha(c.ultimo_enviado) : "ninguno"}`,
+              }))} />
+            ) : <p className="suave">Ningún contacto en este periodo.</p>}
           </section>
         )}
         {vista === "aprobaciones" && <>

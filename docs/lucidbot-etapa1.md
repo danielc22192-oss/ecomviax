@@ -14,8 +14,14 @@ Objetivo: recibir y guardar los avisos (webhooks) de LucidBot para el futuro "Ag
 - Solo corre para la empresa de `LUCIDBOT_EMPRESA_ID`. "Sincronizar ahora" repite la lectura. No envía nada a clientes.
 
 ## Datos reales por API (cada 10 minutos)
-- `lucidbot.sincronizar` lee además `/pipelines`, `/pipelines/{id}/opportunities` y `/contacts/{id}` (solo GET) y guarda `lucidbot_oportunidades` y `lucidbot_contactos` (RLS por empresa). Del contacto: id, nombre, canal, horas y etiquetas; nunca teléfono, correo ni texto de chats.
+- `lucidbot.sincronizar` lee además `/pipelines`, `/pipelines/{id}/opportunities` y `/contacts/{id}` (solo GET) y guarda `lucidbot_oportunidades` y `lucidbot_contactos` (RLS por empresa). Del contacto: id, nombre, canal, horas y etiquetas; nunca correo ni texto de chats. **Ojo:** en WhatsApp el id de LucidBot es el propio número de teléfono; se necesita para leer y enviar, así que estas tablas sí contienen teléfonos (protegidos por RLS) y la aplicación no los muestra completos.
 - Límite de la API: no existe una lista general de contactos. Solo se ven los que están en el CRM o llegaron por un aviso.
 - Cada vuelta dedica hasta 2 minutos a contactos (primero los nunca leídos); el resto sigue en la siguiente. Un 429 frena la vuelta sin error.
 - Efectividad = contactos con actividad en el periodo cuyo último movimiento no es un mensaje del cliente sin contestar (`last_interaction` > `last_sent`, con 5 minutos de margen).
 - Agente de mensajes: reglas fijas en `apps/web/lib/lucidbot.ts`, sin IA ni costo. No envía nada.
+
+## Enviar plantillas (con clic de una persona)
+- En Mensajes, un propietario/admin elige una plantilla para un contacto. `enviar_plantilla_lucidbot()` crea y aprueba la acción a su nombre (auditada, un solo uso) y el worker hace `POST /contacts/{id}/send/{flujo}`.
+- Solo flujos cuyo nombre empieza por "Plantilla" o "Mensaje" (`app.flujo_enviable`): fuera los que llaman, suben, cancelan o modifican pedidos.
+- Controles: la misma plantilla al mismo contacto una vez cada 24 h, 20 envíos por hora por empresa, vence a los 15 minutos si el worker no corre, y nunca se reintenta si no se sabe si salió.
+- "Aceptado por LucidBot" no garantiza la entrega: si el cliente no escribe hace más de 24 h, WhatsApp solo entrega plantillas aprobadas por Meta, y Meta puede cobrarlas.
