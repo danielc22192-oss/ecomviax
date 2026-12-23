@@ -1,5 +1,6 @@
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { Menu } from "../_componentes/Menu";
+import { vincularLucidbot } from "./lucidbot/actions";
 import { activarLecturaReal, conectarDropi, desconectarDropi } from "./dropi/actions";
 
 export const dynamic = "force-dynamic";
@@ -17,13 +18,17 @@ const MENSAJES: Record<string, string> = {
 };
 const fecha = (v: string) => new Date(v).toLocaleString("es-CO", { timeZone: "America/Bogota", dateStyle: "medium", timeStyle: "short" });
 
-export default async function Integraciones({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; desconectado?: string; real?: string }> }) {
-  const { ok, error, desconectado, real } = await searchParams;
+export default async function Integraciones({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; desconectado?: string; real?: string; lucid?: string }> }) {
+  const { ok, error, desconectado, real, lucid } = await searchParams;
   const supabase = await crearClienteServidor();
   const { data: dropi } = await supabase.from("dropi_oauth").select("estado, alcance, conectada_en").maybeSingle();
   const conectada = dropi?.estado === "conectada";
   const { data: conexion } = await supabase.from("conexiones").select("modo").eq("proveedor", "dropi").maybeSingle();
   const lecturaReal = conexion?.modo === "real";
+
+  const { data: vinculo } = await supabase.from("lucidbot_vinculo").select("estado, ultima_sincronizacion, ultimo_error, etiquetas, flujos, campos").maybeSingle();
+  const { count: avisos } = await supabase.from("lucidbot_eventos").select("id", { count: "exact", head: true });
+  const { data: ultimo } = await supabase.from("lucidbot_eventos").select("recibido_en").order("recibido_en", { ascending: false }).limit(1).maybeSingle();
 
   return (
     <div className="app">
@@ -33,6 +38,8 @@ export default async function Integraciones({ searchParams }: { searchParams: Pr
         {ok && <p role="status">Dropi quedó conectada con permiso de solo lectura de pedidos.</p>}
         {real && <p role="status">Lectura real activada. En unos segundos aparecerán tus pedidos reales en Pedidos.</p>}
         {desconectado && <p role="status">Dropi fue desconectada y se borró el permiso guardado.</p>}
+        {lucid === "ok" && <p role="status">LucidBot vinculado. En unos segundos aparecerán sus etiquetas y flujos.</p>}
+        {lucid === "permiso" && <p role="alert" className="error">Solo el propietario o un administrador puede vincular LucidBot.</p>}
         {error && <p role="alert" className="error">{MENSAJES[error] ?? "No se pudo completar la conexión."}</p>}
 
         <section className="tarjeta">
@@ -59,12 +66,31 @@ export default async function Integraciones({ searchParams }: { searchParams: Pr
           )}
         </section>
 
-        {[{ nombre: "Shopify", detalle: "Tienda y pedidos" }, { nombre: "Lucid Bot (WhatsApp)", detalle: "Mensajería con clientes" }].map((i) => (
+        {[{ nombre: "Shopify", detalle: "Tienda y pedidos" }].map((i) => (
           <section key={i.nombre} className="tarjeta">
             <strong>{i.nombre}</strong> <span className="suave">· {i.detalle}</span>
             <p style={{ margin: ".25rem 0 0" }}>Estado: no conectada</p>
           </section>
         ))}
+
+        <section className="tarjeta">
+          <strong>LucidBot</strong> <span className="suave">· Mensajería con clientes (WhatsApp)</span>
+          <p style={{ margin: ".5rem 0" }}>
+            Estado: {!vinculo ? "no vinculado" : vinculo.estado === "ok" ? <b>Vinculado y sincronizado</b> : vinculo.estado === "error" ? <b>Vinculado, con error en la última lectura</b> : <b>Vinculado, esperando la primera lectura</b>}
+            {vinculo?.ultima_sincronizacion ? <span className="suave"> · última lectura {fecha(vinculo.ultima_sincronizacion)}</span> : null}
+          </p>
+          {vinculo?.estado === "error" && <p className="error" style={{ margin: ".25rem 0" }}>{vinculo.ultimo_error}</p>}
+          <p className="suave" style={{ margin: ".25rem 0 .75rem" }}>
+            Permiso: <b>solo lectura</b>. ECOMVIAX lee etiquetas, flujos y campos, y recibe avisos de LucidBot; no envía nada a tus clientes.
+          </p>
+          {vinculo && (
+            <p style={{ margin: ".25rem 0 .75rem" }}>
+              Etiquetas: <b>{vinculo.etiquetas}</b> · Flujos: <b>{vinculo.flujos}</b> · Campos: <b>{vinculo.campos}</b> · Avisos recibidos: <b>{avisos ?? 0}</b>
+              {ultimo?.recibido_en ? <span className="suave"> (último {fecha(ultimo.recibido_en)})</span> : null}
+            </p>
+          )}
+          <form action={vincularLucidbot}><button type="submit">{vinculo ? "Sincronizar ahora" : "Vincular LucidBot"}</button></form>
+        </section>
       </main>
     </div>
   );
