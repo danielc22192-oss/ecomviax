@@ -21,7 +21,7 @@ export default function Mas() {
         <nav className="opciones" aria-label="Más opciones">
           {OPCIONES.map(([href, t, d]) => <Link key={href} href={href} className="tarjeta"><span><strong>{t}</strong><small className="suave">{d}</small></span><i aria-hidden="true">›</i></Link>)}
         </nav>
-        <form action={cerrarSesion} className="solo-movil"><button type="submit" className="secundario">Cerrar sesión</button></form>
+        <form action={cerrarSesion} className="salir"><button type="submit" className="secundario">Cerrar sesión</button></form>
       </main>
     </div>
   );
