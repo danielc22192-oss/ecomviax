@@ -5,7 +5,7 @@ import { decidirMensaje } from "./actions";
 import { Barra, PanelLucidbot, datosLucidbot } from "../_componentes/PanelLucidbot";
 import { ListaContactos } from "../_componentes/EnviarPlantilla";
 import { Periodo } from "../_componentes/Periodo";
-import { con, GRUPOS, situacion, type Contacto } from "@/lib/lucidbot";
+import { con, GRUPOS, nombreDe, nombrePlantilla, situacion, type Contacto } from "@/lib/lucidbot";
 import { periodoDe } from "@/lib/periodo";
 
 export const dynamic = "force-dynamic";
@@ -38,8 +38,6 @@ function motivos(c: Contacto, vista: string): string[] {
   return r;
 }
 
-/** En WhatsApp el id es el teléfono: sin nombre, solo se muestran los últimos 4 dígitos. */
-const nombreDe = (c: Contacto) => c.nombre || `Contacto terminado en ${c.id_externo.slice(-4)}`;
 const DIA_MS = 24 * 3600_000;
 
 export default async function Mensajes({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string; v?: string; desde?: string; hasta?: string }> }) {
@@ -52,7 +50,7 @@ export default async function Mensajes({ searchParams }: { searchParams: Promise
   const filas = lucid && vista !== "resumen" ? lucid.contactos.map((c) => ({ c, m: motivos(c, vista) })).filter((f) => vista === "enviar" || f.m.length) : [];
   const conEnvio = lucid !== null && vista !== "resumen";
   const { data: flujos } = conEnvio ? await supabase.from("lucidbot_catalogo").select("id_externo, nombre").eq("enviable", true).order("nombre") : { data: null };
-  const plantillas = (flujos ?? []).map((f) => ({ id: f.id_externo as string, nombre: (f.nombre as string).replace(/\s*-\s*LucidSales$/i, "") }));
+  const plantillas = (flujos ?? []).map((f) => ({ id: f.id_externo as string, nombre: nombrePlantilla(f.nombre as string) }));
   const { data: envios } = vista === "enviar"
     ? await supabase.from("acciones").select("id, estado, creado_en, contacto:payload->>contacto, flujo:payload->>flujo").eq("tipo", "lucidbot.enviar_plantilla").order("creado_en", { ascending: false }).limit(20)
     : { data: null };
@@ -109,7 +107,7 @@ export default async function Mensajes({ searchParams }: { searchParams: Promise
           <section aria-label="Últimos envíos">
             <h2>Últimos envíos</h2>
             <div className="tarjeta">
-              {envios.map((e) => <p key={e.id} style={{ margin: ".3rem 0" }}><b>{String(e.flujo).replace(/\s*-\s*LucidSales$/i, "")}</b> a {e.contacto || "contacto sin nombre"} <span className="suave">· {fecha(e.creado_en)} · {ENVIOS[e.estado] ?? e.estado}</span></p>)}
+              {envios.map((e) => <p key={e.id} style={{ margin: ".3rem 0" }}><b>{nombrePlantilla(String(e.flujo))}</b> a {e.contacto || "contacto sin nombre"} <span className="suave">· {fecha(e.creado_en)} · {ENVIOS[e.estado] ?? e.estado}</span></p>)}
             </div>
           </section>
         )}

@@ -30,9 +30,11 @@ export default async function Integraciones({ searchParams }: { searchParams: Pr
   const { count: avisos } = await supabase.from("lucidbot_eventos").select("id", { count: "exact", head: true });
   const { data: ultimo } = await supabase.from("lucidbot_eventos").select("recibido_en").order("recibido_en", { ascending: false }).limit(1).maybeSingle();
 
+  const { count: pedidosShopify } = await supabase.from("pedidos_shopify").select("id", { count: "exact", head: true });
+
   return (
     <div className="app">
-      <Menu activo="integraciones" />
+      <Menu activo="mas" />
       <main className="contenido">
         <div className="cabecera"><h1>Integraciones</h1><p>Conecta tus servicios. Nada se envía a clientes sin tu aprobación.</p></div>
         {ok && <p role="status">Dropi quedó conectada con permiso de solo lectura de pedidos.</p>}
@@ -69,7 +71,7 @@ export default async function Integraciones({ searchParams }: { searchParams: Pr
         {[{ nombre: "Shopify", detalle: "Tienda y pedidos" }].map((i) => (
           <section key={i.nombre} className="tarjeta">
             <strong>{i.nombre}</strong> <span className="suave">· {i.detalle}</span>
-            <p style={{ margin: ".25rem 0 0" }}>Estado: no conectada</p>
+            <p style={{ margin: ".25rem 0 0" }}>Estado: {pedidosShopify ? <b>Lectura activa</b> : "sin pedidos leídos todavía"}</p>
           </section>
         ))}
 

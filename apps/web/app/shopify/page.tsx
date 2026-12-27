@@ -34,7 +34,7 @@ export default async function PedidosShopify({ searchParams }: { searchParams: P
 
   return (
     <div className="app">
-      <Menu activo="shopify" />
+      <Menu activo="mas" />
       <main className="contenido">
         <div className="cabecera"><h1>Pedidos de Shopify</h1><p className="suave">Últimos 60 días. Solo lectura: ECOMVIAX no crea ni cambia nada en Shopify ni en Dropi.</p></div>
         {ok && <p role="status">Lectura pedida. Recarga en un minuto.</p>}

@@ -62,3 +62,7 @@ export function consejos(cs: Contacto[], pipelines: ResumenPipeline[], ahora = D
   if (flojo) r.push({ nivel: "mejorar", titulo: `Mejora el pipeline ${flojo.pipeline}`, detalle: `Es el de menor efectividad: ${flojo.efectividad} % de sus contactos atendidos.` });
   return r;
 }
+
+/** En WhatsApp el id es el teléfono: sin nombre, solo se muestran los últimos 4 dígitos. */
+export const nombreDe = (c: { id_externo: string; nombre: string }) => c.nombre || `Contacto terminado en ${c.id_externo.slice(-4)}`;
+export const nombrePlantilla = (n: string) => n.replace(/\s*-\s*LucidSales$/i, "");
