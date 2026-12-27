@@ -14,6 +14,7 @@ import { datosLucidbot, todas } from "./_componentes/PanelLucidbot";
 import { Nube } from "./_componentes/Nube";
 import { SonidoInicio } from "./_componentes/SonidoInicio";
 import { Periodo } from "./_componentes/Periodo";
+import { casosPorCiudad } from "./_componentes/casosPorCiudad";
 import { crearEmpresa } from "./empresa-actions";
 
 export const dynamic = "force-dynamic";
@@ -67,7 +68,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     return <div className="app"><Menu activo="inicio" /><main className="contenido"><div className="cabecera"><h1>Inicio</h1></div><CrearEmpresa error={Boolean(error)} /></main></div>;
   }
   const desdeS = `${p.desde}T00:00:00-05:00`, hastaS = `${p.limiteSup}T00:00:00-05:00`;
-  const [{ data: conexion }, pedidos, atender, lucid, shopify] = await Promise.all([
+  const [{ data: conexion }, pedidos, atender, lucid, shopify, casosCiudad] = await Promise.all([
     supabase.from("conexiones").select("modo").eq("proveedor", "dropi").maybeSingle(),
     todas<Pedido>((a, b) => supabase.from("pedidos").select("estado, total, creado_externo, cliente_ciudad, transportadora")
       .gte("creado_externo", `${p.desde}T00:00:00-05:00`).lt("creado_externo", `${p.limiteSup}T00:00:00-05:00`).order("creado_externo").order("id").range(a, b)),
@@ -75,6 +76,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     // Antes esperaba en fila a las demás consultas; ahora corre al mismo tiempo.
     todas<{ total: string }>((a, b) => supabase.from("pedidos_shopify").select("total")
       .gte("creado_externo", desdeS).lt("creado_externo", hastaS).eq("cancelado", false).order("id").range(a, b)),
+    casosPorCiudad(),
   ]);
   const vendidoShopify = shopify.reduce((a, x) => a + (Number(x.total) || 0), 0);
   // Vendido en Dropi = todo lo subido menos lo cancelado (los devueltos sí cuentan como vendidos).
@@ -98,8 +100,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const ciudades = new Map<string, PuntoMapa>();
   for (const x of pedidos) {
     if (!x.cliente_ciudad) continue;
-    const c = ciudades.get(x.cliente_ciudad) ?? { ciudad: x.cliente_ciudad, total: 0, problemas: 0 };
-    c.total++; if (x.estado === "novedad" || x.estado === "devuelto") c.problemas++;
+    const c = ciudades.get(x.cliente_ciudad) ?? { ciudad: x.cliente_ciudad, total: 0, problemas: 0, entregados: 0, casos: 0 };
+    c.total++; if (x.estado === "entregado") c.entregados = (c.entregados ?? 0) + 1; if (x.estado === "novedad" || x.estado === "devuelto") c.problemas++;
+    c.casos = casosCiudad.get(x.cliente_ciudad) ?? 0;
     ciudades.set(x.cliente_ciudad, c);
   }
   const tasas = [
