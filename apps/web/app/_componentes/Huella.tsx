@@ -10,7 +10,7 @@ export function Huella({ entrega, devolucion }: { entrega: number | null; devolu
     <span className={`huella huella-${c}`} role="img" aria-label={etiqueta} title={etiqueta}>
       <svg viewBox="0 0 36 36" aria-hidden="true">
         <circle cx="18" cy="18" r="15" className="huella-pista" />
-        <circle cx="18" cy="18" r="15" className="huella-arco" strokeDasharray={`${(n / 100) * 94.2} 94.2`} transform="rotate(-90 18 18)" />
+        {n > 0 && <circle cx="18" cy="18" r="15" className="huella-arco" strokeDasharray={`${(n / 100) * 94.2} 94.2`} transform="rotate(-90 18 18)" />}
       </svg>
       <b>{sinDatos ? "–" : n}</b>
     </span>
