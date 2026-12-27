@@ -8,3 +8,4 @@ export * from "./reglas.ts";
 export * from "./mensajeria.ts";
 export * from "./casos.ts";
 export * from "./huella.ts";
+export * from "./transportadora.ts";

@@ -469,3 +469,10 @@ a.item:hover b { color: var(--acento); }
 .por-confirmar article { display: flex; align-items: center; gap: .9rem; }
 .por-confirmar article > div { min-width: 0; }
 .por-confirmar strong, .por-confirmar span.suave { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Transportadora recomendada */
+.transp { display: inline-flex; align-items: center; gap: .45rem; margin-top: .25rem; font-size: .85rem; }
+.transp i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--acento-claro); color: var(--acento); font-style: normal; font-weight: 700; font-size: .75rem; }
+.transp b { color: var(--ok); font-variant-numeric: tabular-nums; }
+.por-confirmar .tarjeta > div > .transp { display: flex; }
+.transp img { border-radius: 6px; object-fit: contain; background: #fff; padding: 1px; }
