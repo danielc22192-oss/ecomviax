@@ -1,45 +1,56 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 
-const CLAVE = "ecomvia-sonido";
+/** Golpe de entrada, sintetizado (sin archivos): un barrido que sube, un impacto grave y un acorde brillante que se apaga (~2,5 s).
+ *  Suena cada vez que se abre la app y cada vez que se vuelve a ella. Los navegadores solo dejan sonar audio tras un toque
+ *  del usuario: se intenta al instante y, si el navegador lo bloquea, suena con el primer toque. */
+function golpe(c: AudioContext) {
+  const t = c.currentTime + 0.05, imp = t + 0.7;
+  const master = c.createGain(); master.gain.value = 0.9; master.connect(c.destination);
 
-/** Sonido espacial corto al entrar (sintetizado, sin archivos): un barrido grave que sube y un acorde suave que se apaga.
- *  Los navegadores bloquean el audio automático: suena con el primer toque, una vez por sesión. Se puede silenciar. */
-function tocar() {
-  const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  if (!Ctx) return;
-  const c = new Ctx(), t = c.currentTime, sal = c.createGain();
-  sal.gain.setValueAtTime(0.0001, t); sal.gain.exponentialRampToValueAtTime(0.18, t + 0.6); sal.gain.exponentialRampToValueAtTime(0.0001, t + 3.2);
-  const filtro = c.createBiquadFilter(); filtro.type = "lowpass"; filtro.frequency.setValueAtTime(300, t); filtro.frequency.exponentialRampToValueAtTime(3200, t + 1.8);
-  filtro.connect(sal); sal.connect(c.destination);
-  const barrido = c.createOscillator(); barrido.type = "sawtooth";
-  barrido.frequency.setValueAtTime(55, t); barrido.frequency.exponentialRampToValueAtTime(220, t + 1.8); barrido.connect(filtro); barrido.start(t); barrido.stop(t + 3.3);
-  [440, 659.25, 880].forEach((f, i) => { const o = c.createOscillator(); o.type = "sine"; o.frequency.value = f; o.detune.value = i * 4;
-    const g = c.createGain(); g.gain.value = 0.35; o.connect(g); g.connect(sal); o.start(t + 0.9); o.stop(t + 3.3); });
-  setTimeout(() => void c.close(), 3800);
+  // Ruido para el barrido y el golpe.
+  const largo = Math.floor(c.sampleRate * 2.5), buf = c.createBuffer(1, largo, c.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < largo; i++) d[i] = Math.random() * 2 - 1;
+  const ruido = (inicio: number, dur: number, f0: number, f1: number, vol: number) => {
+    const n = c.createBufferSource(); n.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = "bandpass"; f.Q.value = 1.2; f.frequency.setValueAtTime(f0, inicio); f.frequency.exponentialRampToValueAtTime(f1, inicio + dur);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, inicio); g.gain.exponentialRampToValueAtTime(vol, inicio + dur * 0.9); g.gain.exponentialRampToValueAtTime(0.0001, inicio + dur + 0.25);
+    n.connect(f); f.connect(g); g.connect(master); n.start(inicio); n.stop(inicio + dur + 0.3);
+  };
+  ruido(t, 0.7, 200, 6000, 0.5);        // subida
+  ruido(imp, 0.5, 4000, 300, 0.7);      // choque
+
+  // Impacto grave: seno que cae de 140 a 38 Hz.
+  const sub = c.createOscillator(); sub.type = "sine";
+  sub.frequency.setValueAtTime(140, imp); sub.frequency.exponentialRampToValueAtTime(38, imp + 0.5);
+  const gs = c.createGain(); gs.gain.setValueAtTime(1, imp); gs.gain.exponentialRampToValueAtTime(0.0001, imp + 1.6);
+  sub.connect(gs); gs.connect(master); sub.start(imp); sub.stop(imp + 1.7);
+
+  // Acorde de La mayor, claro y brillante.
+  [220, 329.63, 440, 554.37, 659.25].forEach((fr, i) => {
+    const o = c.createOscillator(); o.type = "triangle"; o.frequency.value = fr;
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, imp); g.gain.exponentialRampToValueAtTime(0.16, imp + 0.04); g.gain.exponentialRampToValueAtTime(0.0001, imp + 1.8 + i * 0.1);
+    o.connect(g); g.connect(master); o.start(imp); o.stop(imp + 2.2);
+  });
 }
 
 export function SonidoInicio() {
-  const [activo, setActivo] = useState(true);
-  const hecho = useRef(false);
-
   useEffect(() => {
-    const on = localStorage.getItem(CLAVE) !== "no"; setActivo(on);
-    if (!on || sessionStorage.getItem(CLAVE)) { hecho.current = true; return; }
-    const primero = () => { if (hecho.current) return; hecho.current = true; sessionStorage.setItem(CLAVE, "1"); tocar(); };
-    window.addEventListener("pointerdown", primero, { once: true });
-    window.addEventListener("keydown", primero, { once: true });
-    return () => { window.removeEventListener("pointerdown", primero); window.removeEventListener("keydown", primero); };
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    const c = new Ctx();
+    let sonado = false, ultimo = 0;
+    const sonar = () => {
+      if (sonado || Date.now() - ultimo < 3000) return;
+      void c.resume().then(() => { if (c.state !== "running" || sonado) return; sonado = true; ultimo = Date.now(); golpe(c); });
+    };
+    const alToque = () => { sonar(); if (sonado) quitar(); };
+    const alVolver = () => { if (document.visibilityState === "visible") { sonado = false; sonar(); } };
+    const quitar = () => { window.removeEventListener("pointerdown", alToque); window.removeEventListener("keydown", alToque); };
+    sonar();   // al abrir: suena solo si el navegador lo permite
+    window.addEventListener("pointerdown", alToque); window.addEventListener("keydown", alToque);
+    document.addEventListener("visibilitychange", alVolver);
+    return () => { quitar(); document.removeEventListener("visibilitychange", alVolver); void c.close(); };
   }, []);
-
-  const alternar = () => {
-    hecho.current = true;
-    const on = !activo; setActivo(on); localStorage.setItem(CLAVE, on ? "si" : "no");
-    if (on) tocar();
-  };
-  return (
-    <button type="button" className="boton gris" onClick={alternar} aria-pressed={activo} title={activo ? "Silenciar el sonido de inicio" : "Activar el sonido de inicio"}>
-      {activo ? "🔊 Sonido" : "🔇 Sonido"}
-    </button>
-  );
+  return null;
 }
