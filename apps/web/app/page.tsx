@@ -12,6 +12,7 @@ import { MapaOperacion, type PuntoMapa } from "./_componentes/MapaOperacion";
 import { Menu } from "./_componentes/Menu";
 import { datosLucidbot, todas } from "./_componentes/PanelLucidbot";
 import { Nube } from "./_componentes/Nube";
+import { SonidoInicio } from "./_componentes/SonidoInicio";
 import { Periodo } from "./_componentes/Periodo";
 import { crearEmpresa } from "./empresa-actions";
 
@@ -116,6 +117,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             <Nube saludo={`${saludo()}${nombre ? `, ${nombre}` : ""}`} titulo={titulo}>
               <p className="nube-detalle">{total ? `En el periodo llevas ${total} pedidos: ${entregados} entregados, ${devueltos} devueltos y ${cancelados} cancelados.` : "Aún no hay pedidos en este periodo."}</p>
             </Nube>
+            <SonidoInicio />
             <span className="estado"><span className="pulso" />{lucid.vinculo?.ultima_sincronizacion ? `En línea · LucidBot leído ${hace(lucid.vinculo.ultima_sincronizacion)}` : "Operación en línea"}</span>
             {conexion?.modo !== "real" && <AvisoDatos modo={conexion?.modo} />}
           </div>
