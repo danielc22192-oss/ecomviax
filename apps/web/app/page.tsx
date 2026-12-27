@@ -12,7 +12,7 @@ import { MapaOperacion, type PuntoMapa } from "./_componentes/MapaOperacion";
 import { Menu } from "./_componentes/Menu";
 import { datosLucidbot, todas } from "./_componentes/PanelLucidbot";
 import { Nube } from "./_componentes/Nube";
-import { SaludoVoz } from "./_componentes/SaludoVoz";
+import { SonidoInicio } from "./_componentes/SonidoInicio";
 import { Periodo } from "./_componentes/Periodo";
 import { crearEmpresa } from "./empresa-actions";
 
@@ -92,9 +92,6 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const principal = pendientes[0]?.[0];
   const titulo = pendientes.length === 0 ? "Todo está al día." : pendientes.length === 1 ? "Hoy hay 1 cosa que requiere tu atención." : `Hoy hay ${pendientes.length} cosas que requieren tu atención.`;
 
-  const cosas = pendientes.map(([k, , texto]) => `${atender[k].length} ${texto.toLowerCase()}`);
-  const textoVoz = `${saludo()}${nombre ? `, ${nombre}` : ""}. ${pendientes.length === 0 ? "Todo está al día." : `Tienes ${cosas.join(", ")}.`}`;
-
   const trans = new Map<string, { n: number; ok: number }>();
   for (const x of pedidos) { if (!x.transportadora) continue; const t = trans.get(x.transportadora) ?? { n: 0, ok: 0 }; t.n++; if (x.estado === "entregado") t.ok++; trans.set(x.transportadora, t); }
   const transportadoras = [...trans].sort((a, b) => b[1].n - a[1].n).slice(0, 4);
@@ -120,7 +117,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             <Nube saludo={`${saludo()}${nombre ? `, ${nombre}` : ""}`} titulo={titulo}>
               <p className="nube-detalle">{total ? `En el periodo llevas ${total} pedidos: ${entregados} entregados, ${devueltos} devueltos y ${cancelados} cancelados.` : "Aún no hay pedidos en este periodo."}</p>
             </Nube>
-            <SaludoVoz texto={textoVoz} />
+            <SonidoInicio />
             <span className="estado"><span className="pulso" />{lucid.vinculo?.ultima_sincronizacion ? `En línea · LucidBot leído ${hace(lucid.vinculo.ultima_sincronizacion)}` : "Operación en línea"}</span>
             {conexion?.modo !== "real" && <AvisoDatos modo={conexion?.modo} />}
           </div>
