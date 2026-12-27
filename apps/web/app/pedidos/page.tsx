@@ -1,6 +1,5 @@
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { Menu } from "../_componentes/Menu";
-import { Huella } from "../_componentes/Huella";
 import { conectarSimulado, sincronizarAhora } from "./actions";
 import { proponerMensaje } from "../mensajes/actions";
 import { AvisoDatos } from "../_componentes/AvisoDatos";
@@ -39,7 +38,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
   const total = conteos.reduce((a, [, n]) => a + n, 0);
 
   let consulta = supabase.from("pedidos")
-    .select("id, id_externo, estado, estado_externo, transportadora, guia, total, moneda, cliente_nombre, cliente_ciudad, huella_tipo, huella_riesgo, huella_entrega, huella_devolucion, creado_externo, actualizado_externo, pedido_historial(estado_externo, ocurrido_en)")
+    .select("id, id_externo, estado, estado_externo, transportadora, guia, total, moneda, cliente_nombre, cliente_ciudad, creado_externo, actualizado_externo, pedido_historial(estado_externo, ocurrido_en)")
     .order("creado_externo", { ascending: false }).order("id_externo", { ascending: false })
     .range((nPagina - 1) * POR_PAGINA, nPagina * POR_PAGINA - 1);  // más reciente primero, como en Dropi
   if (estado && ESTADOS[estado]) consulta = consulta.eq("estado", estado);
@@ -103,7 +102,6 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
                       <span className={`pill pill-${p.estado}`}>{ESTADOS[p.estado] ?? p.estado}</span>
                     </summary>
                     <dl className="pedido-datos">
-                      <div><dt>Huella del cliente</dt><dd><Huella entrega={p.huella_entrega} devolucion={p.huella_devolucion} tipo={p.huella_tipo} riesgo={p.huella_riesgo} /></dd></div>
                       <div><dt>Transportadora</dt><dd>{p.transportadora ?? "—"}</dd></div>
                       <div><dt>Total</dt><dd>{dinero(Number(p.total), p.moneda)}</dd></div>
                       <div><dt>Ciudad</dt><dd>{p.cliente_ciudad ?? "—"}</dd></div>
@@ -132,7 +130,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
             {pedidos?.length ? (
               <div className="tabla-caja tabla-pc" tabIndex={0} aria-label="Tabla de pedidos">
                 <table>
-                  <thead><tr><th>Pedido</th><th>Estado</th><th>Cliente</th><th>Huella</th><th>Transportadora</th><th className="num">Total</th><th>Fecha del pedido</th><th>Último cambio</th><th>Mensaje</th></tr></thead>
+                  <thead><tr><th>Pedido</th><th>Estado</th><th>Cliente</th><th>Transportadora</th><th className="num">Total</th><th>Fecha del pedido</th><th>Último cambio</th><th>Mensaje</th></tr></thead>
                   <tbody>
                     {pedidos.map((p) => (
                       <tr key={p.id}>
@@ -147,7 +145,6 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
                         </td>
                         <td><span className={`pill pill-${p.estado}`}>{ESTADOS[p.estado] ?? p.estado}</span></td>
                         <td>{p.cliente_nombre}<br /><span className="suave">{p.cliente_ciudad}</span></td>
-                        <td><Huella entrega={p.huella_entrega} devolucion={p.huella_devolucion} tipo={p.huella_tipo} riesgo={p.huella_riesgo} /></td>
                         <td>{p.transportadora ?? "—"}</td>
                         <td className="num">{dinero(Number(p.total), p.moneda)}</td>
                         <td>{fecha(p.creado_externo)}</td>
