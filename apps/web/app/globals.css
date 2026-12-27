@@ -641,3 +641,9 @@ td.num, th.num { white-space: nowrap; }
 .resumen-avisos .tarjeta { margin: 0; display: flex; flex-direction: column; gap: .15rem; }
 .resumen-avisos b { font-size: 1.6rem; line-height: 1; }
 .aviso-llamar { box-shadow: inset 3px 0 0 #d93c3c; }
+
+/* Huella del cliente en Pedidos (detalle en celular y tabla en computador) */
+.pedido-huella { display: flex; align-items: center; gap: .8rem; margin: .5rem 0 .25rem; }
+.pedido-huella strong, .pedido-huella .suave { display: block; }
+.celda-huella { display: flex; align-items: center; gap: .65rem; }
+.celda-huella .huella { width: 36px; height: 36px; }
