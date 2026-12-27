@@ -44,3 +44,44 @@ export function sugerirCaso(p: PedidoParaCaso, ahora: Date): CasoSugerido | null
     titulo: `Sin movimiento ${h >= 72 ? "72 h+" : "24 h+"} (${h} h) · ${p.idExterno}`,
   };
 }
+
+export const PREFIJO_MENSAJE_CAS = "Mensaje para Dropi";
+
+/** Motivos que se pueden elegir con un clic al preparar el mensaje del CAS. */
+export const MOTIVOS_CAS = ["sin_movimiento", "pendiente", "transportadora", "indemnizacion"] as const;
+export type MotivoCas = (typeof MOTIVOS_CAS)[number];
+export const NOMBRE_MOTIVO: Record<MotivoCas, string> = {
+  sin_movimiento: "Sin movimiento", pendiente: "Pendiente muchos días", transportadora: "Problema de transportadora", indemnizacion: "Indemnización",
+};
+
+/** Motivo recomendado según el pedido: sin guía → pendiente; novedad → transportadora; 10 días o más detenido → indemnización; el resto → sin movimiento. */
+export function motivoRecomendado(p: PedidoParaCaso, ahora: Date): MotivoCas {
+  if (INICIALES.includes(p.estado) && !p.guia) return "pendiente";
+  const h = horasDesde(p.actualizadoExterno, ahora);
+  if (h >= 240) return "indemnizacion";
+  return p.estado === "novedad" ? "transportadora" : "sin_movimiento";
+}
+
+/** Mensaje listo para el CAS de Dropi (reglas fijas, sin IA y sin costo por uso). Nunca inventa datos: usa solo los del pedido. */
+export function mensajeCas(motivo: MotivoCas, p: PedidoParaCaso, ahora: Date): string {
+  const transp = p.transportadora ?? "la transportadora";
+  const guia = p.guia ? ` con guía ${p.guia}` : "";
+  const dias = Math.max(1, Math.floor(horasDesde(p.actualizadoExterno, ahora) / 24));
+  const diasCreado = Math.max(1, Math.floor(horasDesde(p.creadoExterno, ahora) / 24));
+  const ref = `Pedido ${p.idExterno}${guia}`;
+  switch (motivo) {
+    case "pendiente":
+      return `${ref}. Lleva ${diasCreado} día(s) en estado "${p.estado}" sin que se genere la guía. Solicito que el proveedor la genere hoy o me informe el motivo y la fecha exacta de despacho. Si no es posible despachar, pido cancelar el pedido para reponerlo con otro proveedor. Gracias.`;
+    case "transportadora":
+      return `${ref}, transportadora ${transp}. El pedido presenta una novedad (estado "${p.estado}") hace ${dias} día(s). Solicito que ${transp} informe la causa real, confirme si la novedad fue solucionada y reprograme la entrega con fecha. Si el cliente fue contactado sin respuesta, indíquenme el soporte del intento. Gracias.`;
+    case "indemnizacion":
+      return `${ref}, transportadora ${transp}. El pedido lleva ${dias} día(s) sin ningún movimiento, superando el tiempo razonable de entrega. Solicito la apertura de la reclamación por pérdida o demora y el trámite de la indemnización correspondiente según las condiciones del servicio. Quedo atento a los soportes que necesiten de mi parte.`;
+    default:
+      return `${ref}, transportadora ${transp}. El pedido no registra movimiento hace ${dias} día(s) (estado "${p.estado}"). Solicito el estado real de la guía, la ubicación actual del paquete y la nueva fecha de entrega. Si no hay respuesta en 24 horas, pido escalar el caso. Gracias.`;
+  }
+}
+
+/** Instrucción para pasársela a Claude con el navegador: abre Dropi, crea el CAS con el botón flotante y pega el mensaje, sin enviar sin confirmación. */
+export function instruccionClaude(p: PedidoParaCaso, mensaje: string): string {
+  return `Con mi navegador, entra a mi sesión de Dropi y busca el pedido ${p.idExterno}${p.guia ? ` (guía ${p.guia})` : ""}. Abre un CAS con el botón flotante y pega exactamente este mensaje:\n\n${mensaje}\n\nAntes de enviarlo muéstrame el formulario y espera mi confirmación.`;
+}

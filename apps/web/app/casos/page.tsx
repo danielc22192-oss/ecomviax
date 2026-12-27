@@ -1,9 +1,10 @@
 import { crearClienteServidor } from "@/lib/supabase/server";
 import Link from "next/link";
 import { Menu } from "../_componentes/Menu";
+import { CopiarMensaje } from "../_componentes/CopiarMensaje";
 import { Huella } from "../_componentes/Huella";
 import { Transportadora } from "../_componentes/Transportadora";
-import { recomendarTransportadora, sugerirCaso, type EstadoPedido, type PedidoFinalizado } from "@ecomviax/core";
+import { instruccionClaude, mensajeCas, MOTIVOS_CAS, motivoRecomendado, NOMBRE_MOTIVO, PREFIJO_MENSAJE_CAS, recomendarTransportadora, sugerirCaso, type EstadoPedido, type PedidoFinalizado } from "@ecomviax/core";
 import { abrirCaso, anotarCaso, cambiarEstadoCaso, crearCasoSugerido } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -137,7 +138,9 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
   const requieren = (vivos ?? []).flatMap((p) => {
     if (conCaso.has(p.id)) return [];
     const s = sugerirCaso({ idExterno: p.id_externo, estado: p.estado as EstadoPedido, guia: p.guia, transportadora: p.transportadora, creadoExterno: p.creado_externo, actualizadoExterno: p.actualizado_externo }, ahora);
-    return s ? [{ p, s }] : [];
+    if (!s) return [];
+    const paraCaso = { idExterno: p.id_externo, estado: p.estado as EstadoPedido, guia: p.guia, transportadora: p.transportadora, creadoExterno: p.creado_externo, actualizadoExterno: p.actualizado_externo };
+    return [{ p, s: { ...s, motivoRec: motivoRecomendado(paraCaso, ahora) } }];
   }).sort((a, b) => b.s.horas - a.s.horas);
 
   return (
@@ -151,7 +154,7 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
 
         <section aria-label="Pedidos que requieren caso">
           <h2>Pedidos que requieren caso <span className="aviso-simulado">{requieren.length}</span></h2>
-          <p className="suave nota-periodo">Detectados automáticamente: más de 24 h sin movimiento (urgente desde 72 h) o pendientes sin guía del proveedor por más de 24 h. Al crear el caso queda la solución sugerida; el registro en Dropi aún no está conectado.</p>
+          <p className="suave nota-periodo">Detectados automáticamente: más de 24 h sin movimiento (urgente desde 72 h) o pendientes sin guía del proveedor por más de 24 h. Elige el motivo con un clic: se guarda el caso con el mensaje recomendado, listo para copiar o para pasárselo a Claude con tu navegador (Dropi no permite abrir CAS por API).</p>
           {requieren.length === 0 ? <p className="suave">Ningún pedido requiere caso ahora mismo.</p> : (
             <div className="sugeridos">
               {requieren.map(({ p, s }) => (
@@ -164,7 +167,13 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
                   <p className="suave">{[p.transportadora, p.cliente_ciudad, p.guia ? `guía ${p.guia}` : "sin guía"].filter(Boolean).join(" · ")}</p>
                   <p><b>{s.motivo}</b></p>
                   <p className="suave">Solución sugerida: {s.solucion}</p>
-                  <form action={crearCasoSugerido}><input type="hidden" name="pedido" value={p.id} /><button type="submit">Crear caso</button></form>
+                  <form action={crearCasoSugerido}>
+                    <input type="hidden" name="pedido" value={p.id} />
+                    <fieldset className="motivos"><legend className="suave">Motivo del CAS (recomendado: {NOMBRE_MOTIVO[s.motivoRec]})</legend>
+                      {MOTIVOS_CAS.map((m) => <label key={m}><input type="radio" name="motivo" value={m} defaultChecked={m === s.motivoRec} /> {NOMBRE_MOTIVO[m]}</label>)}
+                    </fieldset>
+                    <button type="submit">Crear caso y preparar mensaje</button>
+                  </form>
                 </article>
               ))}
             </div>
@@ -188,6 +197,14 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
           return (
             <section key={c.id} className="tarjeta">
               <strong>{c.titulo}</strong> <span className="suave">· {pedido?.id_externo} · {TIPOS[c.tipo]} · {ESTADOS[c.estado]} · {fecha(c.creado_en)}</span>
+              {(() => {
+                const nota = (c.caso_notas ?? []).find((n) => n.texto.startsWith(PREFIJO_MENSAJE_CAS));
+                const msg = nota?.texto.replace(/^[^:]*:\s*/, "");
+                const ped = vivos?.find((x) => x.id_externo === pedido?.id_externo);
+                if (!msg) return null;
+                const instr = ped ? instruccionClaude({ idExterno: ped.id_externo, estado: ped.estado as EstadoPedido, guia: ped.guia, transportadora: ped.transportadora, creadoExterno: ped.creado_externo, actualizadoExterno: ped.actualizado_externo }, msg) : `Abre mi sesión de Dropi, crea un CAS con el botón flotante para el pedido ${pedido?.id_externo} y pega este mensaje:\n\n${msg}\n\nAntes de enviarlo muéstrame el formulario y espera mi confirmación.`;
+                return <div className="mensaje-cas"><p className="suave">Mensaje para el CAS de Dropi:</p><p>{msg}</p><CopiarMensaje texto={msg} etiqueta="Copiar mensaje" /> <CopiarMensaje texto={instr} etiqueta="Copiar instrucción para Claude" /></div>;
+              })()}
               <ul>{[...(c.caso_notas ?? [])].sort((a, b) => a.creada_en.localeCompare(b.creada_en)).map((n) => <li key={n.id}>{fecha(n.creada_en)} · {n.texto}</li>)}</ul>
               <form action={anotarCaso} className="acciones">
                 <input type="hidden" name="caso" value={c.id} />
