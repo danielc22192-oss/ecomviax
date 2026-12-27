@@ -55,7 +55,7 @@ export default async function Resumen({ searchParams }: { searchParams: Promise<
 
   return (
     <div className="app">
-      <Menu activo="mas" />
+      <Menu activo="analitica" />
       <main className="contenido">
         <div className="cabecera"><h1>Resumen completo</h1><p>Cifras, mensajes y actividad de tu empresa.</p></div>
         {r && (

@@ -31,7 +31,7 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
 
   return (
     <div className="app">
-      <Menu activo="mas" />
+      <Menu activo="logistica" />
       <main className="contenido">
         <div className="cabecera"><h1>Casos</h1><p className="suave">Seguimiento de novedades, devoluciones y retrasos. Cada cambio queda auditado.</p></div>
         {error && <p role="alert" className="error">No se pudo completar la acción. Revisa tu rol.</p>}

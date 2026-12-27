@@ -19,3 +19,15 @@ Fecha: 21-dic-2026.
 - El saludo toma el nombre del correo solo si es claro ("ana.perez@…"); si no, dice "Hola." (`lib/saludo.ts`).
 - `/atender` abre las listas de Responder (contactos sin respuesta de los últimos 7 días), Resolver (pedidos en novedad) y Avisar (novedad cuyo estado en Dropi menciona "oficina"). Pedido y contacto se unen por la huella del teléfono (`lib/atender.ts`). El envío sigue pidiendo confirmación.
 - "Ventas" suma los pedidos de Dropi del periodo, sin cancelados ni devueltos.
+
+## Diseño actual: ECOMVIA Orbital Intelligence (diciembre de 2026)
+
+Reemplaza a "negro con luz azul". Aprobado por el propietario tras ver el prototipo (con el morado cambiado a azul grisáceo).
+
+- **Universo 3D** (`apps/web/lib/universo/universo.js`, Three.js 0.188): planeta con relieve, nubes con sombra, luces nocturnas y halo; tres órbitas con lunas y puntos de luz; nebulosa y estrellas. El relieve, las nubes y la nebulosa se calculan una vez en texturas, por partes, para no trabar la entrada. Lo monta `_componentes/Universo.tsx` desde el layout y Three.js se descarga aparte, solo en el navegador.
+- **Rendimiento y accesibilidad**: máximo 30 cuadros por segundo (15 si el planeta ya no se ve), resolución limitada, menos estrellas y texturas más pequeñas en celular, pausa con la pestaña oculta, baja la resolución o se detiene solo si el equipo no alcanza. Con "reducir movimiento" queda quieto; sin WebGL queda un degradado. Botón "Animación" (se recuerda en el navegador).
+- **Dónde va el planeta**: en el elemento `[data-planeta]` del Dashboard; en las demás páginas se asoma pequeño por una esquina.
+- **Paleta**: fondo #131823, cristal rgba(22,28,40,.62), acento azul grisáceo #8EA9CC / #A9C1E0, botón #4F6A92; rojo solo para alertas (la campana sigue titilando). Letra Geist.
+- **Menú**: lateral de 9 secciones en computador; cada una lleva a una página que ya existía (Logística → /casos, Confirmaciones → /mensajes, Automatizaciones → /alertas, Inteligencia artificial → /mensajes?v=alertas, Analítica → /resumen, Configuración → /mas). En celular, barra abajo con Inicio, Pedidos, Confirmar, IA y Más.
+- **Dashboard**: todo con datos reales de la sesión (RLS). Encabezado con saludo, cuántas cosas atender y los botones Responder, Resolver y Avisar; indicadores (pedidos, confirmados, tasa de devolución y cancelación, ventas, rendimiento logístico = entregados sobre entregados más devueltos); estado de pedidos, ventas por día, flujo logístico y transportadoras, alertas (alertas abiertas y consejos de LucidBot), Shopify contra Dropi, mapa, automatizaciones (con estado vacío honesto) y actividad reciente sin datos personales.
+- No cambia conexiones, APIs ni base de datos.

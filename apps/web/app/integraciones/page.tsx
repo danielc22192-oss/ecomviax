@@ -34,7 +34,7 @@ export default async function Integraciones({ searchParams }: { searchParams: Pr
 
   return (
     <div className="app">
-      <Menu activo="mas" />
+      <Menu activo="integraciones" />
       <main className="contenido">
         <div className="cabecera"><h1>Integraciones</h1><p>Conecta tus servicios. Nada se envía a clientes sin tu aprobación.</p></div>
         {ok && <p role="status">Dropi quedó conectada con permiso de solo lectura de pedidos.</p>}
