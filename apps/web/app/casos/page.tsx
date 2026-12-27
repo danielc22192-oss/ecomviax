@@ -1,4 +1,5 @@
 import { crearClienteServidor } from "@/lib/supabase/server";
+import Link from "next/link";
 import { Menu } from "../_componentes/Menu";
 import { sugerirCaso, type EstadoPedido } from "@ecomviax/core";
 import { abrirCaso, anotarCaso, cambiarEstadoCaso, crearCasoSugerido } from "./actions";
@@ -9,8 +10,30 @@ const fecha = (v: string) => new Date(v).toLocaleString("es-CO", { timeZone: "Am
 const ESTADOS: Record<string, string> = { abierto: "Abierto", en_gestion: "En gestión", resuelto: "Resuelto", cerrado: "Cerrado" };
 const TIPOS: Record<string, string> = { novedad: "Novedad", devolucion: "Devolución", retraso: "Retraso", otro: "Otro" };
 
-export default async function Casos({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams;
+// Etapa 1: solo estructura. Confirmación, Alertas y Recuperación se llenan en las etapas siguientes.
+const PESTANAS = [["confirmacion", "Confirmación"], ["alertas", "Alertas"], ["seguimiento", "Seguimiento"], ["recuperacion", "Recuperación"]] as const;
+const PROXIMAMENTE: Record<string, string> = {
+  confirmacion: "Aquí verás cómo se confirman los pedidos: huella del cliente según Dropi, transportadora recomendada y dirección revisada.",
+  alertas: "Aquí llegarán los avisos de las revisiones programadas: pedidos en reparto u oficina, pedidos que no subieron a Dropi y clientes sin respuesta.",
+  recuperacion: "Aquí estará la estrategia para evitar cancelaciones y la lista de clientes que debes llamar.",
+};
+
+export default async function Casos({ searchParams }: { searchParams: Promise<{ error?: string; v?: string }> }) {
+  const { error, v } = await searchParams;
+  const vista: string = PESTANAS.some(([id]) => id === v) ? v! : "seguimiento";
+  if (vista !== "seguimiento") {
+    return (
+      <div className="app">
+        <Menu activo="logistica" />
+        <main className="contenido">
+          <div className="cabecera"><h1>Logística</h1></div>
+          <nav className="pestanas" aria-label="Secciones de Logística">{PESTANAS.map(([id, t]) => <Link key={id} href={`/casos?v=${id}`} aria-current={vista === id ? "page" : undefined}>{t}</Link>)}</nav>
+          <p className="suave">{PROXIMAMENTE[vista]}</p>
+          <p className="suave">Esta sección se activa en una etapa próxima.</p>
+        </main>
+      </div>
+    );
+  }
   const supabase = await crearClienteServidor();
   const { data: casos } = await supabase.from("casos")
     .select("id, tipo, estado, titulo, creado_en, pedidos(id_externo), caso_notas(id, texto, creada_en)").order("actualizado_en", { ascending: false }).limit(50);
@@ -33,7 +56,9 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
     <div className="app">
       <Menu activo="logistica" />
       <main className="contenido">
-        <div className="cabecera"><h1>Casos</h1><p className="suave">Seguimiento de novedades, devoluciones y retrasos. Cada cambio queda auditado.</p></div>
+        <div className="cabecera"><h1>Logística</h1></div>
+        <nav className="pestanas" aria-label="Secciones de Logística">{PESTANAS.map(([id, t]) => <Link key={id} href={`/casos?v=${id}`} aria-current={vista === id ? "page" : undefined}>{t}</Link>)}</nav>
+        <p className="suave">Seguimiento de novedades, devoluciones y retrasos. Cada cambio queda auditado.</p>
         {error && <p role="alert" className="error">No se pudo completar la acción. Revisa tu rol.</p>}
 
         <section aria-label="Pedidos que requieren caso">
