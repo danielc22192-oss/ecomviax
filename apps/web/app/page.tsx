@@ -11,6 +11,7 @@ import { Grafica } from "./_componentes/Grafica";
 import { MapaOperacion, type PuntoMapa } from "./_componentes/MapaOperacion";
 import { Menu } from "./_componentes/Menu";
 import { datosLucidbot, todas } from "./_componentes/PanelLucidbot";
+import { Nube } from "./_componentes/Nube";
 import { Periodo } from "./_componentes/Periodo";
 import { crearEmpresa } from "./empresa-actions";
 
@@ -24,10 +25,10 @@ const coma = (n: number) => n.toLocaleString("es-CO", { maximumFractionDigits: 1
 const DIA = 86_400_000;
 const ARO = 2 * Math.PI * 23;
 
-const TAREAS: [Tarea, string, string][] = [
-  ["responder", "Responder", "Clientes esperando respuesta"],
-  ["resolver", "Resolver", "Pedidos con novedad"],
-  ["avisar", "Avisar", "Por recoger en oficina"],
+const TAREAS: [Tarea, string, string, string][] = [
+  ["responder", "Responder", "Clientes esperando respuesta", "M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"],
+  ["resolver", "Resolver", "Pedidos con novedad", "M12 3 2 20h20zM12 10v4M12 17.5v.01"],
+  ["avisar", "Avisar", "Por recoger en oficina", "M6 16V11a6 6 0 1112 0v5l1.5 2h-15zM10 20.5a2 2 0 004 0"],
 ];
 // Estados de pedido agrupados para la barra y el flujo; el color dice el estado, el texto siempre lo acompaña.
 const GRUPOS = [
@@ -137,32 +138,32 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
     <div className="app">
       <Menu activo="inicio" />
       <main className="contenido contenido-ancho">
-        <section className="heroe" aria-labelledby="titulo">
-          <div>
-            <span className="estado aparece"><span className="pulso" />{lucid.vinculo?.ultima_sincronizacion ? `Operación en línea · LucidBot leído ${hace(lucid.vinculo.ultima_sincronizacion)}` : "Operación en línea"}</span>
-            <h1 id="titulo" className="aparece" style={{ ["--i" as string]: 1 }}>{saludo()}{nombre ? `, ${nombre}` : ""}. <span>{titulo}</span></h1>
-            <p className="lead aparece" style={{ ["--i" as string]: 2 }}>
-              {total ? `En el periodo llevas ${total} pedidos: ${entregados} entregados, ${devueltos} devueltos y ${cancelados} cancelados.` : "Aún no hay pedidos en este periodo."} {conexion?.modo !== "real" && <AvisoDatos modo={conexion?.modo} />}
-            </p>
-            <div className="actividad aparece" style={{ ["--i" as string]: 3 }}>
+        <section className="heroe" aria-label="Resumen de hoy" data-planeta>
+          <h1 className="oculto">Dashboard</h1>
+          <div className="heroe-arriba">
+            <Nube saludo={`${saludo()}${nombre ? `, ${nombre}` : ""}`} titulo={titulo}>
+              <p className="nube-detalle">{total ? `En el periodo llevas ${total} pedidos: ${entregados} entregados, ${devueltos} devueltos y ${cancelados} cancelados.` : "Aún no hay pedidos en este periodo."}</p>
+            </Nube>
+            <span className="estado"><span className="pulso" />{lucid.vinculo?.ultima_sincronizacion ? `En línea · LucidBot leído ${hace(lucid.vinculo.ultima_sincronizacion)}` : "Operación en línea"}</span>
+            {conexion?.modo !== "real" && <AvisoDatos modo={conexion?.modo} />}
+          </div>
+          <div className="heroe-abajo">
+            <div className="actividad">
               <span><b>{deHoy.count ?? 0}</b> pedidos hoy</span><span><b>{enReparto.count ?? 0}</b> en reparto ahora</span>
               <span><b>{atender.resolver.length}</b> novedades abiertas</span>{atendidos !== null && <span><b>{atendidos} %</b> clientes atendidos por el bot</span>}
             </div>
-            <div className="acciones-heroe aparece" style={{ ["--i" as string]: 4 }}>
-              {TAREAS.map(([k, boton, texto]) => {
+            <div className="acciones-heroe">
+              {TAREAS.map(([k, boton, texto, d]) => {
                 const n = atender[k].length;
                 return (
-                  <Link key={k} href={n ? `/atender?t=${k}` : "#periodo"} className={k === principal ? "accion urge" : "accion"} aria-disabled={!n || undefined}>
-                    <b>{boton} <em>{n}</em></b><small>{n ? texto : "Al día"}</small>
-                  </Link>
+                  <div key={k} className={k === principal ? "accion urge" : "accion"}>
+                    <span className="accion-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg></span>
+                    <span className="accion-t"><em>{n}</em><small>{n ? texto : "Al día"}</small></span>
+                    {n > 0 ? <Link href={`/atender?t=${k}`} className={k === principal ? "boton" : "boton gris"}>{boton}</Link> : <span className="boton gris" aria-disabled="true">{boton}</span>}
+                  </div>
                 );
               })}
             </div>
-          </div>
-          <div className="planeta" data-planeta aria-hidden="true">
-            {atendidos !== null && <div className="etq-orb etq-1"><b>{atendidos} %</b> atendidos<i /></div>}
-            <div className="etq-orb etq-2"><i /><b>{enReparto.count ?? 0}</b> en reparto</div>
-            <div className="marca-orb">ORBITAL INTELLIGENCE</div>
           </div>
         </section>
 

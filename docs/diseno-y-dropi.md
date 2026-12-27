@@ -31,3 +31,9 @@ Reemplaza a "negro con luz azul". Aprobado por el propietario tras ver el protot
 - **Menú**: lateral de 9 secciones en computador; cada una lleva a una página que ya existía (Logística → /casos, Confirmaciones → /mensajes, Automatizaciones → /alertas, Inteligencia artificial → /mensajes?v=alertas, Analítica → /resumen, Configuración → /mas). En celular, barra abajo con Inicio, Pedidos, Confirmar, IA y Más.
 - **Dashboard**: todo con datos reales de la sesión (RLS). Encabezado con saludo, cuántas cosas atender y los botones Responder, Resolver y Avisar; indicadores (pedidos, confirmados, tasa de devolución y cancelación, ventas, rendimiento logístico = entregados sobre entregados más devueltos); estado de pedidos, ventas por día, flujo logístico y transportadoras, alertas (alertas abiertas y consejos de LucidBot), Shopify contra Dropi, mapa, automatizaciones (con estado vacío honesto) y actividad reciente sin datos personales.
 - No cambia conexiones, APIs ni base de datos.
+
+### Ajuste del 27 de diciembre: globo de puntos y saludo en nube
+- El planeta realista se cambió por un **globo digital de puntos** (los continentes salen del mismo mapa calculado al inicio), tenue y fijo en el centro del área de contenido: gira solo y no se mueve al bajar la página ni con el mouse. En el Dashboard se ve un poco más; en las demás páginas queda muy tenue.
+- Fondo nuevo: **obsidiana** (#0B0F15) con nebulosa petróleo y añil muy suave.
+- El saludo va en una **nube** (`_componentes/Nube.tsx`): se ve 4 segundos y se recoge en un botón pequeño; con un clic se abre otra vez.
+- Responder, Resolver y Avisar tienen ahora su icono, el número y un **botón** propio.
