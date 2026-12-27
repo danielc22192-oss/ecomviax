@@ -592,3 +592,46 @@ input:focus, select:focus, textarea:focus { background: rgba(8,9,12,.9); }
   }
 }
 .quieto .rejilla > .panel, .quieto .dash-sep, .quieto .panel-mapa-grande { animation: none !important; opacity: 1; translate: none; scale: none; }
+
+/* ───────── Refinamiento visual · Sección 4: Pedidos, tablas, filtros y estados ───────── */
+/* Buscador con lupa dibujada por CSS */
+input[type="search"] { padding-left: 2.6rem; background: var(--campo) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8d96' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat .9rem 50% / 18px; }
+input[type="search"]:focus { background-color: rgba(8,9,12,.9); }
+
+/* Filtros y pestañas: chips con borde fino y transición */
+.filtros a, .pestanas a, .segmentos a { border: 1px solid rgba(255,255,255,.06); transition: color .2s ease, background-color .2s ease, border-color .2s ease, scale .16s var(--ease-sale); }
+.segmentos a { border-color: transparent; }
+@media (hover: hover) { .filtros a:hover, .pestanas a:hover { border-color: rgba(255,255,255,.16); background: rgba(255,255,255,.06); } }
+.filtros a:active, .pestanas a:active, .segmentos a:active { scale: .96; }
+.filtros a[aria-current="page"], .pestanas a[aria-current="page"] { border-color: rgba(157,186,255,.35); box-shadow: 0 6px 18px -10px rgba(47,85,200,.9); }
+
+/* Tablas: cabecera más tranquila, filas con transición y cifras alineadas */
+.tabla-caja, .tabla-envoltorio { box-shadow: 0 30px 60px -34px rgba(0,0,0,.75), 0 1px 0 rgba(255,255,255,.05) inset; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.14) transparent; }
+th { font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; color: var(--tenue); font-weight: 550; background: rgba(255,255,255,.015); }
+td { font-variant-numeric: tabular-nums; }
+tbody tr { transition: background-color .18s ease; }
+tbody tr:hover { background: rgba(95,140,255,.045); }
+td details summary { color: var(--acento); font-weight: 600; transition: color .18s ease; }
+td details summary:hover { color: #c3d4ff; }
+td details[open] ul { animation: entra-tarjeta .3s var(--ease-sale) both; }
+
+/* Estados como etiquetas suaves (mismos colores de siempre) */
+.pill { padding: .2rem .6rem .2rem .5rem; border-radius: 99px; font-size: .84rem; font-weight: 500; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.06); }
+.pill::before { width: 7px; height: 7px; }
+.pill-entregado { background: rgba(95,211,160,.1); border-color: rgba(95,211,160,.2); }
+.pill-en_transito, .pill-en_reparto, .pill-enviado { background: rgba(95,140,255,.1); border-color: rgba(157,186,255,.2); }
+.pill-novedad { background: rgba(255,93,108,.1); border-color: rgba(255,138,149,.22); }
+.pill-en_reparto::before { box-shadow: 0 0 0 0 rgba(157,186,255,.6); animation: latido-pill 2.2s ease-out infinite; }
+@keyframes latido-pill { 70%, 100% { box-shadow: 0 0 0 6px rgba(157,186,255,0); } }
+
+/* Pedidos en celular: tarjetas con respuesta al toque y apertura suave */
+@media (max-width: 760px) {
+  .pedido-tarjeta { transition: border-color .25s ease, box-shadow .25s ease; box-shadow: 0 1px 0 rgba(255,255,255,.04) inset; }
+  .pedido-tarjeta summary { transition: opacity .15s ease; }
+  .pedido-tarjeta summary:active { opacity: .7; }
+  .pedido-tarjeta[open] { box-shadow: 0 0 0 1px rgba(95,140,255,.22), 0 20px 40px -24px rgba(0,0,0,.9); }
+  .pedido-tarjeta[open] > :not(summary) { animation: entra-tarjeta .35s var(--ease-sale) both; }
+  .pedido-tarjeta .pill { font-size: .78rem; }
+}
+td.num, th.num { white-space: nowrap; }
+@media (max-width: 760px) { .pedido-nombre { color: var(--texto); font-weight: 500; } }
