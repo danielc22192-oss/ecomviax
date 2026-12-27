@@ -69,9 +69,9 @@ export async function sincronizarPedidos(pool: Pool, empresa: string, proveedor:
         if (h) await c.query("update public.pedidos set telefono_hash = $1 where company_id = $2 and proveedor = $3 and id_externo = $4 and telefono_hash is distinct from $1", [h, empresa, proveedor.nombre, p.idExterno]);
         const hc = huellas.get(p.idExterno);
         if (hc !== undefined) await c.query(
-          `update public.pedidos set huella_tipo = $4, huella_riesgo = $5, huella_entrega = $6, huella_devolucion = $7, huella_en = now()
+          `update public.pedidos set huella_entrega = $4, huella_devolucion = $5, huella_en = now()
            where company_id = $1 and proveedor = $2 and id_externo = $3`,
-          [empresa, proveedor.nombre, p.idExterno, hc?.tipo ?? null, hc?.riesgo ?? null, hc?.entrega ?? null, hc?.devolucion ?? null]);
+          [empresa, proveedor.nombre, p.idExterno, hc?.entrega ?? null, hc?.devolucion ?? null]);
         if (!fila) continue; // sin cambios: no se toca el historial (así no crece con cada lectura)
         const id = fila.id;
         for (const h of p.historial) {

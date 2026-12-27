@@ -1,11 +1,18 @@
 import { colorHuella } from "@ecomviax/core";
 
-const TEXTO = { verde: "Buena huella", ambar: "Huella media", rojo: "Mala huella", gris: "Sin datos" } as const;
-
-/** Círculo de color con la huella del comprador según Dropi. Las etiquetas de Dropi se muestran tal cual, sin interpretarlas. */
-export function Huella({ entrega, devolucion, tipo, riesgo }: { entrega: number | null; devolucion: number | null; tipo?: string | null; riesgo?: string | null }) {
+/** Anillo de color con el porcentaje de entrega del comprador según Dropi. Gris = Dropi aún no tiene datos. */
+export function Huella({ entrega, devolucion }: { entrega: number | null; devolucion: number | null }) {
   const c = colorHuella(entrega, devolucion);
-  const detalle = entrega == null || devolucion == null ? "Dropi no tiene datos de este comprador todavía"
-    : `Entrega ${entrega} % · Devolución ${devolucion} %${tipo ? ` · ${tipo}` : ""}${riesgo ? ` · ${riesgo}` : ""}`;
-  return <span className={`huella huella-${c}`} title={detalle} aria-label={`${TEXTO[c]}. ${detalle}`}><i aria-hidden="true" />{TEXTO[c]}</span>;
+  const sinDatos = c === "gris";
+  const n = sinDatos ? 0 : (entrega ?? 0);
+  const etiqueta = sinDatos ? "Sin datos de Dropi" : `Entrega ${entrega} %, devolución ${devolucion} %`;
+  return (
+    <span className={`huella huella-${c}`} role="img" aria-label={etiqueta} title={etiqueta}>
+      <svg viewBox="0 0 36 36" aria-hidden="true">
+        <circle cx="18" cy="18" r="15" className="huella-pista" />
+        <circle cx="18" cy="18" r="15" className="huella-arco" strokeDasharray={`${(n / 100) * 94.2} 94.2`} transform="rotate(-90 18 18)" />
+      </svg>
+      <b>{sinDatos ? "–" : n}</b>
+    </span>
+  );
 }

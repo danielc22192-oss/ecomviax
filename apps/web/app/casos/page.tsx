@@ -25,7 +25,7 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
   if (vista === "confirmacion") {
     const supabase = await crearClienteServidor();
     const { data: porConfirmar } = await supabase.from("pedidos")
-      .select("id, id_externo, cliente_nombre, cliente_ciudad, huella_tipo, huella_riesgo, huella_entrega, huella_devolucion")
+      .select("id, id_externo, cliente_nombre, cliente_ciudad, huella_entrega, huella_devolucion")
       .eq("estado", "pendiente").order("creado_externo", { ascending: false }).limit(100);
     return (
       <div className="app">
@@ -33,18 +33,17 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
         <main className="contenido">
           <div className="cabecera"><h1>Logística</h1></div>
           <nav className="pestanas" aria-label="Secciones de Logística">{PESTANAS.map(([id, t]) => <Link key={id} href={`/casos?v=${id}`} aria-current={vista === id ? "page" : undefined}>{t}</Link>)}</nav>
-          <h2>Pedidos por confirmar <span className="aviso-simulado">{porConfirmar?.length ?? 0}</span></h2>
-          <p className="suave nota-periodo">La huella viene de Dropi y se actualiza cada 10 minutos para los pedidos activos. Verde: entrega 80 % o más. Rojo: devolución 30 % o más. Gris: Dropi aún no tiene datos del comprador.</p>
+          <h2>Por confirmar <span className="aviso-simulado">{porConfirmar?.length ?? 0}</span></h2>
           {porConfirmar?.length ? (
-            <div className="sugeridos">
+            <div className="por-confirmar">
               {porConfirmar.map((p) => (
                 <article key={p.id} className="tarjeta">
-                  <strong>{p.id_externo}</strong> <span className="suave">· {p.cliente_nombre} · {p.cliente_ciudad ?? "—"}</span>
-                  <p style={{ margin: ".35rem 0 0" }}><Huella entrega={p.huella_entrega} devolucion={p.huella_devolucion} tipo={p.huella_tipo} riesgo={p.huella_riesgo} /></p>
+                  <Huella entrega={p.huella_entrega} devolucion={p.huella_devolucion} />
+                  <div><strong>{p.cliente_nombre}</strong><span className="suave">{p.id_externo} · {p.cliente_ciudad ?? "—"}</span></div>
                 </article>
               ))}
             </div>
-          ) : <p className="suave">No hay pedidos por confirmar ahora mismo.</p>}
+          ) : <p className="suave">Nada por confirmar.</p>}
         </main>
       </div>
     );
