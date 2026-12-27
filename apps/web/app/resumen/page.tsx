@@ -1,13 +1,11 @@
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { AvisoDatos } from "../_componentes/AvisoDatos";
 import { Menu } from "../_componentes/Menu";
-import { ResumenShopify } from "../_componentes/ResumenShopify";
 import { Spark } from "../_componentes/Spark";
 import { PanelLucidbot, datosLucidbot } from "../_componentes/PanelLucidbot";
 import { Periodo } from "../_componentes/Periodo";
 import { periodoDe } from "@/lib/periodo";
 import { periodoAnterior, serieDiaria, variacion } from "@/lib/serie";
-import { MapaOperacion, type PuntoMapa } from "../_componentes/MapaOperacion";
 
 export const dynamic = "force-dynamic";
 
@@ -42,17 +40,8 @@ export default async function Resumen({ searchParams }: { searchParams: Promise<
   const [pTotal, pEntregados, pCancelados, pDevueltos] = await Promise.all([conteo(), conteo("entregado"), conteo("cancelado"), conteo("devuelto")]);
   const pct = (n: number) => (pTotal ? `${Math.round((n / pTotal) * 1000) / 10} %` : "—");
   const { data: filas } = membresias?.length
-    ? await supabase.from("pedidos").select("cliente_ciudad, estado, creado_externo").gte("creado_externo", `${desde}T00:00:00-05:00`).lt("creado_externo", `${limiteSup}T00:00:00-05:00`).limit(2000)
+    ? await supabase.from("pedidos").select("estado, creado_externo").gte("creado_externo", `${desde}T00:00:00-05:00`).lt("creado_externo", `${limiteSup}T00:00:00-05:00`).limit(2000)
     : { data: null };
-  const porCiudad = new Map<string, PuntoMapa>();
-  for (const f of filas ?? []) {
-    const ciudad = (f.cliente_ciudad as string | null) ?? "";
-    if (!ciudad) continue;
-    const p = porCiudad.get(ciudad) ?? { ciudad, total: 0, problemas: 0 };
-    p.total++; if (f.estado === "novedad" || f.estado === "devuelto") p.problemas++;
-    porCiudad.set(ciudad, p);
-  }
-  const puntos = [...porCiudad.values()];
   const ant = periodoAnterior(desde, hasta);
   const pAnterior = membresias?.length
     ? (await supabase.from("pedidos").select("id", { count: "exact", head: true }).gte("creado_externo", `${ant.desde}T00:00:00-05:00`).lt("creado_externo", `${ant.limiteSup}T00:00:00-05:00`)).count ?? 0
@@ -68,7 +57,7 @@ export default async function Resumen({ searchParams }: { searchParams: Promise<
     <div className="app">
       <Menu activo="mas" />
       <main className="contenido">
-        <div className="cabecera"><h1>Resumen completo</h1><p>Todas las cifras, el mapa y la actividad de tu empresa.</p></div>
+        <div className="cabecera"><h1>Resumen completo</h1><p>Cifras, mensajes y actividad de tu empresa.</p></div>
         {r && (
           <>
             <section aria-label="Periodo">
@@ -82,7 +71,6 @@ export default async function Resumen({ searchParams }: { searchParams: Promise<
                 <div className="kpi kpi-malo"><div className="etiqueta">Devueltos</div><div className="valor">{pDevueltos}</div><div className="detalle">{pct(pDevueltos)}</div><Spark datos={serDev} color="#ff4d6a" /></div>
               </div>
             </section>
-            <ResumenShopify desde={desde} hasta={hasta} limiteSup={limiteSup} pedidosDropi={pTotal} serieDropi={serTotal} />
             {lucid?.vinculo && (
               <section aria-label="Efectividad de mensajes">
                 <h2>Efectividad de mensajes</h2>
@@ -100,12 +88,6 @@ export default async function Resumen({ searchParams }: { searchParams: Promise<
               </div>
             </section>
           </>
-        )}
-        {puntos.length > 0 && (
-          <section aria-label="Mapa de la operación">
-            <h2>Mapa del periodo <AvisoDatos modo={modoDatos} /></h2>
-            <MapaOperacion puntos={puntos} />
-          </section>
         )}
         {membresias?.map((m) => {
           const empresa = Array.isArray(m.empresas) ? m.empresas[0] : m.empresas;

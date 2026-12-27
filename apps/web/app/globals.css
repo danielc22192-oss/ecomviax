@@ -53,6 +53,20 @@ h3 { font-size: 1rem; margin: 1rem 0 .25rem; }
 .aro circle { fill: none; stroke: rgba(255,255,255,.08); stroke-width: 11; }
 .aro .aro-valor { stroke: var(--boton); stroke-linecap: round; filter: drop-shadow(0 0 9px #2f7bff); }
 .aro strong { position: absolute; font-size: 2.6rem; letter-spacing: -.04em; }
+.linea-periodo { display: flex; align-items: end; justify-content: space-between; gap: .75rem 1.5rem; flex-wrap: wrap; margin: 1.6rem 0 1rem; scroll-margin-top: 1rem; }
+.linea-periodo .periodo { margin: 0; } .linea-periodo .enlace-mes { display: none; }
+.numeros { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.numeros .cuadro { grid-column: span 2; padding: 18px 22px; } .numeros .cuadro:nth-child(-n+2) { grid-column: span 3; }
+.numeros .graf { height: 48px; }
+.cuadro > b small { margin-left: .5rem; font-size: .95rem; font-weight: 500; letter-spacing: 0; color: var(--suave); }
+.cuadro-shopify { grid-column: span 2; display: flex; flex-direction: column; justify-content: center; }
+.cuadro-shopify .tarea b { min-width: 56px; }
+.tarea-falta b, .tarea-falta span { color: var(--error); }
+.boton.rojo { background: var(--error-claro); color: var(--error); }
+.boton.rojo:hover { background: rgba(255,77,106,.26); }
+.cuadro-mapa .mapa { height: 100%; padding: 16px; align-content: center; }
+.cuadro-mapa .mapa svg { height: 270px; width: auto; max-width: 100%; }
+.cuadro-mapa .mapa figcaption { font-size: .8rem; gap: .3rem .9rem; }
 .opciones .tarjeta { display: flex; align-items: center; justify-content: space-between; text-decoration: none; color: var(--texto); }
 .opciones .tarjeta:hover { background: var(--hover); box-shadow: inset 0 0 0 2px var(--acento-claro); }
 .opciones span { display: grid; gap: .1rem; } .opciones small { font-size: .9rem; } .opciones i { font-size: 1.6rem; font-style: normal; color: var(--suave); }
@@ -191,7 +205,10 @@ td:first-child { white-space: nowrap; }
   .cabecera { margin-bottom: 1.1rem; padding-right: 60px; }
   .mosaico { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
   .cuadro { padding: 17px; } .cuadro > b { font-size: 1.5rem; }
-  .cuadro-tareas, .cuadro-aro, .cuadro-ventas { grid-column: 1 / 3; }
+  .cuadro-tareas, .cuadro-aro, .cuadro-shopify, .cuadro-mapa { grid-column: 1 / 3; }
+  .numeros { gap: 11px; margin-bottom: 11px; } .numeros .cuadro { grid-column: span 3; padding: 15px 17px; } .numeros .cuadro:first-child { grid-column: 1 / 7; }
+  .linea-periodo .periodo { width: 100%; flex-wrap: nowrap; gap: .5rem; } .linea-periodo .periodo label { min-width: 0; flex: 1; grid-template-columns: minmax(0, 1fr); } .linea-periodo .periodo input { min-width: 0; padding-inline: .5rem; font-size: .88rem; } .linea-periodo .periodo button { min-height: 44px; }
+  .cuadro-mapa .mapa svg { height: 230px; }
   .tarea span { font-size: 1rem; }
   .aro svg { width: 130px; height: 130px; } .aro strong { font-size: 2.05rem; }
   .menu { bottom: calc(14px + env(safe-area-inset-bottom)); }

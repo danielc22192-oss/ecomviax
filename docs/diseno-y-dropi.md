@@ -14,7 +14,8 @@ Fecha: 21-dic-2026.
 ## Diseño actual: negro con luz azul (diciembre de 2026)
 - Elegido por el propietario; reemplaza al estilo Horizon, que estuvo publicado unos minutos por error. Un único tema oscuro en `apps/web/app/globals.css`, letra Bricolage Grotesque (licencia OFL).
 - Menú flotante abajo con 4 opciones: Inicio, Pedidos, Mensajes y Más (`/mas`: Resumen completo, Alertas, Casos, Shopify, Integraciones y cerrar sesión). La campana roja queda arriba a la derecha.
-- Inicio siempre muestra el mes en curso: tareas de hoy, mensajes atendidos, ventas, pedidos y entregados, con una línea por día. Otros periodos: `/resumen`.
+- Inicio: arriba, las tareas de hoy (no dependen del periodo) y el aro de mensajes atendidos. Debajo, el periodo (Hoy, 7 días, Este mes, o Desde/Hasta con "Aplicar"; por defecto el mes) que gobierna el aro, ventas, pedidos, entregados, cancelados, devueltos, Shopify contra Dropi y el mapa pequeño de Colombia.
+- El mapa y el cuadro de Shopify y Dropi ya no están en `/resumen`.
 - El saludo toma el nombre del correo solo si es claro ("ana.perez@…"); si no, dice "Hola." (`lib/saludo.ts`).
 - `/atender` abre las listas de Responder (contactos sin respuesta de los últimos 7 días), Resolver (pedidos en novedad) y Avisar (novedad cuyo estado en Dropi menciona "oficina"). Pedido y contacto se unen por la huella del teléfono (`lib/atender.ts`). El envío sigue pidiendo confirmación.
-- "Ventas" suma los pedidos de Dropi del mes, sin cancelados ni devueltos.
+- "Ventas" suma los pedidos de Dropi del periodo, sin cancelados ni devueltos.

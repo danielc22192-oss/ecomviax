@@ -5,7 +5,7 @@ import { Menu } from "../_componentes/Menu";
 export const dynamic = "force-dynamic";   // el menú muestra la campana de cada usuario
 
 const OPCIONES = [
-  ["/resumen", "Resumen completo", "Todas las cifras, el mapa y la actividad"],
+  ["/resumen", "Resumen completo", "Cifras, mensajes y actividad de tu empresa"],
   ["/alertas", "Alertas", "Avisos automáticos sobre tus pedidos"],
   ["/casos", "Casos", "Seguimiento de novedades y retrasos"],
   ["/shopify", "Shopify", "Pedidos que faltan en Dropi"],
