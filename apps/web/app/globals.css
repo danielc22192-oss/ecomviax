@@ -211,7 +211,7 @@ td:first-child { white-space: nowrap; }
   .mosaico { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
   .cuadro { padding: 17px; } .cuadro > b { font-size: 1.5rem; }
   .cuadro-tareas, .cuadro-aro, .cuadro-shopify, .cuadro-mapa { grid-column: 1 / 3; }
-  .numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 11px; } .numeros .cuadro { padding: 15px 17px; } .numeros .cuadro:nth-child(4) { border-left: 0; } .numeros .cuadro:first-child > b { font-size: 2.3rem; } .numeros .cuadro:first-child .graf { height: 70px; }
+  .numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 11px; } .numeros .cuadro { padding: 15px 17px; } .numeros .cuadro + .cuadro + .cuadro:nth-child(4) { border-left: 0; } .numeros .cuadro:first-child > b { font-size: 2.3rem; } .numeros .cuadro:first-child .graf { height: 70px; }
   .linea-periodo .periodo { width: 100%; flex-wrap: nowrap; gap: .5rem; } .linea-periodo .periodo label { min-width: 0; flex: 1; grid-template-columns: minmax(0, 1fr); } .linea-periodo .periodo input { min-width: 0; padding-inline: .5rem; font-size: .88rem; } .linea-periodo .periodo button { min-height: 44px; }
   .cuadro-mapa .mapa svg { height: 230px; }
   .tarea span { font-size: 1rem; } .cuadro-tareas .tarea { gap: 12px; } .cuadro-tareas .tarea b { min-width: 32px; font-size: 2rem; }
