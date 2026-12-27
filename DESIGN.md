@@ -41,4 +41,4 @@ Geist Variable (sistema como respaldo). Antialiasing activado, `text-wrap: balan
 
 ## Estado del refinamiento
 1. Base: tipografía, botones, campos, login/registro ✅ (en revisión)
-2. Menú y navegación · 3. Dashboard · 4. Pedidos y tablas · 5. Resto de páginas
+2. Menú y navegación ✅ (en revisión) · 3. Dashboard · 4. Pedidos y tablas · 5. Resto de páginas
