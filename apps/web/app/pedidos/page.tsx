@@ -50,7 +50,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
     <div className="app">
       <Menu activo="pedidos" />
       <main className="contenido">
-        <div className="cabecera"><h1>Pedidos</h1><p><AvisoDatos modo={conexion?.modo} /> <span className="suave">{conexion?.modo === "real" ? "Lectura de solo lectura: ECOMVIAX nunca crea ni cambia pedidos en Dropi." : "No se lee ningún pedido real."}</span></p></div>
+        <div className="cabecera"><h1>Pedidos</h1>{conexion?.modo !== "real" && <p><AvisoDatos modo={conexion?.modo} /> <span className="suave">No se lee ningún pedido real.</span></p>}</div>
         {ok && MENSAJES[ok] && <p role="status">{MENSAJES[ok]}</p>}
         {error && <p role="alert" className="error">No se pudo completar la acción. Solo propietarios y administradores pueden hacerlo.</p>}
 
