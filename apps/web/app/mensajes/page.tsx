@@ -60,7 +60,7 @@ export default async function Mensajes({ searchParams }: { searchParams: Promise
 
   return (
     <div className="app">
-      <Menu activo="mensajes" />
+      <Menu activo={vista === "alertas" ? "ia" : "confirmaciones"} />
       <main className="contenido">
         <div className="cabecera"><h1>Mensajes</h1></div>
         <nav className="pestanas" aria-label="Secciones de Mensajes">
