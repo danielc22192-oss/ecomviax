@@ -90,7 +90,7 @@ export async function sincronizarPedidos(pool: Pool, empresa: string, proveedor:
         if (hc !== undefined) await c.query(
           `update public.pedidos set huella_entrega = $4, huella_devolucion = $5, huella_en = now()
            where company_id = $1 and proveedor = $2 and id_externo = $3`,
-          [empresa, proveedor.nombre, p.idExterno, hc?.entrega ?? null, hc?.devolucion ?? null]);
+          [empresa, proveedor.nombre, p.idExterno, hc ? Math.round(hc.entrega) : null, hc ? Math.round(hc.devolucion) : null]);   // Dropi entrega decimales (83.33); la columna es smallint
         const of = oficinas.get(p.idExterno);
         if (of) await c.query(
           `update public.pedidos set reclamar_oficina = ($4 or coalesce(reclamar_oficina, false)),
