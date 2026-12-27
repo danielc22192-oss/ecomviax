@@ -556,3 +556,39 @@ input:focus, select:focus, textarea:focus { background: rgba(8,9,12,.9); }
 @keyframes abre-panel { from { opacity: 0; scale: .96; translate: 0 -4px; } }
 .interruptor-mov { box-shadow: none; transition: background-color .2s ease, color .2s ease, scale .16s var(--ease-sale); }
 .interruptor-mov:hover { box-shadow: none; }
+
+/* ───────── Refinamiento visual · Sección 3: Dashboard ───────── */
+.panel { transition: border-color .3s ease, box-shadow .3s ease; box-shadow: 0 30px 60px -34px rgba(0,0,0,.75), 0 1px 0 rgba(255,255,255,.05) inset; border-color: rgba(255,255,255,.075); }
+.panel::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 1px; border-radius: inherit; background: linear-gradient(90deg, transparent, rgba(157,186,255,.28), transparent); opacity: .7; pointer-events: none; }
+@media (hover: hover) { .panel:hover { border-color: rgba(95,140,255,.26); box-shadow: 0 34px 70px -34px rgba(0,0,0,.8), 0 0 50px -28px rgba(95,140,255,.5), 0 1px 0 rgba(255,255,255,.06) inset; } }
+.panel h2 { letter-spacing: -.005em; }
+.kpi-orb strong, .cifra-g strong, .accion-t em, .estados b, .paso .nodo { font-variant-numeric: tabular-nums; }
+.cifra-g strong { font-size: clamp(1.9rem, 2.6vw, 2.35rem); letter-spacing: -.035em; }
+.estado { transition: border-color .3s ease, background-color .3s ease; }
+
+/* Acciones del encabezado */
+.accion { transition: translate .25s var(--ease-sale), border-color .25s ease, background-color .25s ease, box-shadow .25s ease; }
+@media (hover: hover) { .accion:hover { translate: 0 -3px; box-shadow: 0 18px 40px -24px rgba(0,0,0,.9), 0 0 36px -22px rgba(95,140,255,.7); } }
+.accion:active { translate: 0 0; }
+.accion.urge { box-shadow: 0 0 44px -26px rgba(95,140,255,.8); }
+.accion-ic { transition: background-color .25s ease, border-color .25s ease; }
+@media (hover: hover) { .accion:hover .accion-ic { background: rgba(95,140,255,.12); border-color: rgba(157,186,255,.3); } }
+.nube-boton { transition: background-color .25s ease, border-color .25s ease, scale .16s var(--ease-sale); }
+.nube-boton:active { scale: .97; }
+
+/* Barras, listas y flujo */
+.fila .pista i { background: linear-gradient(90deg, #2a4dbb, #8fb0ff); box-shadow: 0 0 12px -2px rgba(95,140,255,.55); }
+.barra-seg i { box-shadow: 0 0 10px -3px currentColor; }
+.item { transition: background-color .2s ease, padding .25s var(--ease-sale); border-radius: 10px; }
+@media (hover: hover) { a.item:hover { background: rgba(255,255,255,.035); padding-inline: 8px; } }
+.paso .nodo { transition: border-color .3s ease, box-shadow .3s ease; }
+.vacio { background: rgba(255,255,255,.015); }
+
+/* Aparición progresiva al hacer scroll (solo navegadores que la soportan; sin ella todo se ve normal) */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .rejilla > .panel, .dash-sep, .panel-mapa-grande { animation: aparece-scroll linear both; animation-timeline: view(); animation-range: entry 0% entry 55%; }
+    @keyframes aparece-scroll { from { opacity: 0; translate: 0 26px; scale: .985; } to { opacity: 1; translate: 0 0; scale: 1; } }
+  }
+}
+.quieto .rejilla > .panel, .quieto .dash-sep, .quieto .panel-mapa-grande { animation: none !important; opacity: 1; translate: none; scale: none; }
