@@ -41,3 +41,7 @@ Reemplaza a "negro con luz azul". Aprobado por el propietario tras ver el protot
 ## Ajuste del 27 de diciembre: color azul zafiro
 
 Daniel eligió entre cuatro opciones (azul zafiro, cian, esmeralda y oro) el azul zafiro sobre fondo casi negro. Solo cambian colores: fondo `#050607`, acento claro `#9dbaff`, acento medio `#5f8cff`, botones `#2f55c8`, y los tonos del globo, la nebulosa y las órbitas en `lib/universo/universo.js`. No cambia ninguna conexión, dato ni funcionalidad.
+
+## Ajuste del 27 de diciembre: Tierra de noche
+
+El planeta del fondo pasó de ser solo puntos a una Tierra de noche más real: océanos, continentes con relieve, nubes, atmósfera azul zafiro y luces de ciudades en el lado oscuro, con la malla de puntos muy fina encima. Es decoración generada en el navegador, no muestra datos. Sigue centrado, gira solo y no se mueve al bajar la página. Está más transparente (más en celular) para no estorbar la lectura. Archivo: `apps/web/lib/universo/universo.js`.

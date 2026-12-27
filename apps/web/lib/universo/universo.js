@@ -1,4 +1,4 @@
-// Universo de ECOMVIA Orbital Intelligence: globo digital de puntos, nebulosa, órbitas, lunas y estrellas con Three.js.
+// Universo de ECOMVIA Orbital Intelligence: Tierra de noche con luces de ciudades, malla de puntos, nebulosa, órbitas, lunas y estrellas con Three.js.
 // Lo usa _componentes/Universo.tsx, que lo carga aparte solo en el navegador. Sin datos: es pura decoración.
 // Relieve, nubes y nebulosa se calculan una sola vez en texturas; después cada cuadro solo las lee.
 import { WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, Mesh, Group, Points, PlaneGeometry, SphereGeometry, TubeGeometry, Curve, BufferGeometry, BufferAttribute, ShaderMaterial, WebGLRenderTarget, Vector2, Vector3, Matrix3, RepeatWrapping, MirroredRepeatWrapping, ClampToEdgeWrapping, LinearFilter, AdditiveBlending, NoBlending, NoToneMapping, LinearSRGBColorSpace } from "three";
@@ -80,10 +80,29 @@ void main(){ vec3 n=normalize(mat3(modelMatrix)*position); vec3 s=suelo*n; vec2 
 const F_PUNTOS = `varying float luz, tierra, frente; uniform float entrada;
 void main(){ if(frente<-.02) discard; float d=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.35,d);
   vec3 c=mix(vec3(0.205,0.302,0.550)*.32,vec3(0.616,0.729,1.000)*1.15,tierra)*luz*mix(.35,1.,smoothstep(-.02,.5,frente));
-  gl_FragColor=vec4(c*a*entrada,1.); }`;
-const F_NUCLEO = `varying vec3 vN; uniform float entrada; uniform vec3 luz;
-void main(){ vec3 n=normalize(vN); float f=pow(1.-max(n.z,0.),2.2); float l=smoothstep(-.4,.9,dot(n,normalize(luz)));
-  vec3 c=vec3(.010,.011,.013)+vec3(0.261,0.384,0.700)*f*(.35+.65*l)*.9+vec3(0.046,0.083,0.196)*l*.35; gl_FragColor=vec4(c,entrada); }`;
+  gl_FragColor=vec4(c*a*entrada*.35,1.); }`;
+const F_NUCLEO = `varying vec3 vN; uniform sampler2D mapa; uniform mat3 suelo,cielo; uniform vec3 luz; uniform float entrada;
+const float PI=3.1415927;
+vec2 donde(vec3 d){ return vec2(atan(d.z,d.x)/(2.*PI),asin(clamp(d.y,-1.,1.))/PI+.5); }
+void main(){ vec3 n=normalize(vN), L=normalize(luz), V=vec3(0.,0.,1.), s=suelo*n, sl=suelo*L, sn=cielo*n, cl=cielo*L;
+  vec2 u=donde(s); vec4 m=texture2D(mapa,u); float e=1./1300.;
+  vec3 este=normalize(vec3(-s.z,0.,s.x)+1e-5), norte=cross(este,s);
+  float hx=texture2D(mapa,u+vec2(e,0.)).r-m.r, hy=texture2D(mapa,u+vec2(0.,e*2.)).r-m.r;
+  vec3 ns=normalize(s-(este*hx+norte*hy)*mix(.7,3.2,m.g));
+  float crudo=dot(n,L), dia=smoothstep(-.06,.30,crudo), dif=max(dot(ns,sl),0.)*dia;
+  float nube=texture2D(mapa,donde(sn)).b, sombra=texture2D(mapa,donde(normalize(sn+cl*.030))).b;
+  vec3 mar=mix(vec3(.012,.026,.075),vec3(.036,.075,.20),m.r), tierra=mix(vec3(.050,.058,.046),vec3(.36,.37,.31),smoothstep(.12,.74,m.r));
+  vec3 col=mix(mar,tierra,m.g)*(dif*2.25+.012)*(1.-.62*sombra*dia);
+  vec3 h=normalize(L+V); col+=vec3(.60,.70,.90)*pow(max(dot(n,h),0.),30.)*(1.-m.g)*(1.-nube)*.42*dia;
+  float vol=clamp((nube-sombra)*1.6+.5,.18,1.);
+  col=mix(col,vec3(.74,.79,.88)*max(crudo,0.)*(.45+1.05*vol)+vec3(.004,.005,.010),nube*.80);
+  float noche=1.-smoothstep(-.12,.10,crudo);
+  col+=vec3(1.,.74,.42)*m.a*noche*(1.-nube*.75)*1.1;
+  col+=vec3(1.,.80,.52)*pow(m.a,2.)*noche*.5;
+  float nv=max(dot(n,V),0.), lim=smoothstep(-.35,.6,crudo);
+  col+=(vec3(0.26,0.40,0.78)*pow(1.-nv,2.4)*1.15+vec3(0.62,0.73,1.0)*pow(1.-nv,6.)*.55)*lim;
+  col+=vec3(0.28,0.38,0.62)*exp(-pow(crudo*9.-.3,2.))*.05;
+  gl_FragColor=vec4(1.-exp(-col*1.4),entrada); }`;
 
 class Elipse extends Curve { constructor(r) { super(); this.r = r; } getPoint(u, v = new Vector3()) { const a = u * Math.PI * 2; return v.set(Math.cos(a) * this.r, 0, Math.sin(a) * this.r); } }
 
@@ -104,7 +123,7 @@ export function iniciarUniverso(canvas, { alListo = () => {}, alRendirse = () =>
   const niebla = textura(320, 320, MirroredRepeatWrapping, MirroredRepeatWrapping);
   const mMapa = material(V_PLANO, F_MAPA, {}, { blending: NoBlending, depthTest: false }), mNiebla = material(V_PLANO, F_NIEBLA, {}, { blending: NoBlending, depthTest: false });
 
-  const luz = { value: new Vector3(-0.66, 0.52, 0.46).normalize() }, entrada = { value: 0 }, fondo = { value: 0 }, t = { value: 0 }, par = { value: new Vector2() }, res = { value: new Vector2() }, pl = { value: new Vector3() }, bajo = { value: 0 };
+  const luz = { value: new Vector3(-0.74, 0.46, 0.34).normalize() }, entrada = { value: 0 }, fondo = { value: 0 }, t = { value: 0 }, par = { value: new Vector2() }, res = { value: new Vector2() }, pl = { value: new Vector3() }, bajo = { value: 0 };
   const mFondo = material(V_PLANO, F_FONDO, { niebla: { value: niebla.texture }, res, par, pl, t, entrada: fondo, bajo }, { depthTest: false, depthWrite: false, blending: NoBlending });
   const luces = { depthWrite: false, transparent: true, blending: AdditiveBlending };
 
@@ -114,8 +133,8 @@ export function iniciarUniverso(canvas, { alListo = () => {}, alRendirse = () =>
   const dpr = { value: 1 }, estrellas = new Points(gE, material(V_ESTRELLAS, F_ESTRELLAS, { par, t, dpr, entrada: fondo }, luces)); estrellas.frustumCulled = false; estrellas.renderOrder = -2; escena.add(estrellas);
 
   const sistema = new Group(); escena.add(sistema);
-  const suelo = { value: new Matrix3() };
-  const planeta = new Mesh(new SphereGeometry(0.985, 64, 48), material(V_PLANETA, F_NUCLEO, { entrada, luz }, { transparent: true, depthWrite: true })); sistema.add(planeta);
+  const suelo = { value: new Matrix3() }, cielo = { value: new Matrix3() };
+  const planeta = new Mesh(new SphereGeometry(0.985, 64, 48), material(V_PLANETA, F_NUCLEO, { mapa: { value: mapa.texture }, suelo, cielo, entrada, luz }, { transparent: true, depthWrite: true })); sistema.add(planeta);
   const nP = celular ? 4200 : 7000, pos = new Float32Array(nP * 3), az = new Float32Array(nP), oro = Math.PI * (3 - Math.sqrt(5));
   for (let i = 0; i < nP; i++) { const y = 1 - (2 * (i + 0.5)) / nP, rr = Math.sqrt(1 - y * y), a = i * oro; pos.set([Math.cos(a) * rr, y, Math.sin(a) * rr], i * 3); az[i] = Math.random(); }
   const gP = new BufferGeometry(); gP.setAttribute("position", new BufferAttribute(pos, 3)); gP.setAttribute("azar", new BufferAttribute(az, 1));
@@ -152,7 +171,7 @@ export function iniciarUniverso(canvas, { alListo = () => {}, alRendirse = () =>
   // En el Dashboard (que tiene [data-planeta]) se ve un poco más; en las demás páginas queda muy tenue para no estorbar la lectura.
   function destino() {
     const lado = ancho > 1000 ? 232 : ancho > 760 ? 76 : 0, w = ancho - lado, enInicio = !!document.querySelector("[data-planeta]");
-    return { x: lado + w / 2, y: alto * (ancho > 760 ? 0.44 : 0.4), r: Math.min(w, alto) * (ancho > 760 ? 0.25 : 0.34), b: (enInicio ? 0.5 : 0.25) * (ancho > 760 ? 1 : 0.8) };
+    return { x: lado + w / 2, y: alto * (ancho > 760 ? 0.44 : 0.4), r: Math.min(w, alto) * (ancho > 760 ? 0.25 : 0.34), b: (enInicio ? 0.5 : 0.22) * (ancho > 760 ? 1 : 0.7) };
   }
   const eje = new Matrix3(), giro = new Matrix3();
   function rotacion(m, a) { const c = Math.cos(a), s = Math.sin(a); giro.set(c, 0, s, 0, 1, 0, -s, 0, c); const z = -0.36, q = Math.cos(z), w = Math.sin(z), x = -0.24, k = Math.cos(x), j = Math.sin(x); eje.set(q, -w, 0, w * k, q * k, -j, w * j, q * j, k); m.value.copy(giro).multiply(eje); }
@@ -167,7 +186,7 @@ export function iniciarUniverso(canvas, { alListo = () => {}, alRendirse = () =>
     pl.value.set(x * calidad, (alto - y) * calidad, sitio.r * calidad);
     const u = (2 * camara.position.z * Math.tan((camara.fov * Math.PI) / 360)) / alto;   // unidades 3D por píxel
     sistema.position.set((x - ancho / 2) * u, (alto / 2 - y) * u, 0); sistema.scale.setScalar(sitio.r * u * (0.93 + 0.07 * abre)); tamP.value = Math.max(1.6, sitio.r * calidad * (celular ? 0.02 : 0.016));
-    rotacion(suelo, 2.1 + reloj * 0.011);
+    rotacion(suelo, 2.1 + reloj * 0.011); rotacion(cielo, 2.1 + reloj * 0.015);
     for (const o of orbitas) { const a = o.inicio + reloj * o.vel, dos = Math.PI * 2; o.fase.value = ((a % dos) + dos) % dos; o.punta.position.set(Math.cos(a) * o.radio, 0, Math.sin(a) * o.radio); o.tam.value = (celular ? 20 : 30) * calidad; }
     sistema.visible = listo && y + sitio.r * 2.4 > 0;
     r.setRenderTarget(null); r.clear(); pintar(mFondo, null); r.render(escena, camara);
