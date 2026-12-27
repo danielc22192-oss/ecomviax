@@ -23,6 +23,57 @@ const PROXIMAMENTE: Record<string, string> = {
 export default async function Casos({ searchParams }: { searchParams: Promise<{ error?: string; v?: string }> }) {
   const { error, v } = await searchParams;
   const vista: string = PESTANAS.some(([id]) => id === v) ? v! : "seguimiento";
+  if (vista === "alertas") {
+    const supabase = await crearClienteServidor();
+    const { data: avisos } = await supabase.from("avisos_logistica").select("id, tipo, pedido_id, shopify_id, detalle, llamar, creado_en")
+      .eq("estado", "abierto").order("llamar", { ascending: false }).order("creado_en", { ascending: false }).limit(300);
+    const idsP = [...new Set((avisos ?? []).map((a) => a.pedido_id).filter(Boolean))] as string[];
+    const idsS = [...new Set((avisos ?? []).map((a) => a.shopify_id).filter(Boolean))] as string[];
+    const { data: pedidosA } = idsP.length ? await supabase.from("pedidos").select("id, id_externo, cliente_nombre, cliente_ciudad, huella_entrega, huella_devolucion").in("id", idsP) : { data: [] };
+    const { data: shopifyA } = idsS.length ? await supabase.from("pedidos_shopify").select("id, numero, cliente_nombre").in("id", idsS) : { data: [] };
+    const porPedido = new Map((pedidosA ?? []).map((p) => [p.id, p]));
+    const porShopify = new Map((shopifyA ?? []).map((p) => [p.id, p]));
+    const GRUPOS: [string, string][] = [["shopify_sin_dropi", "No subieron a Dropi"], ["sin_confirmar", "Sin confirmar"], ["oficina_esperando", "Por reclamar en oficina"], ["en_reparto", "En reparto"]];
+    const llamar = (avisos ?? []).filter((a) => a.llamar).length;
+    return (
+      <div className="app">
+        <Menu activo="logistica" />
+        <main className="contenido">
+          <div className="cabecera"><h1>Logística</h1></div>
+          <nav className="pestanas" aria-label="Secciones de Logística">{PESTANAS.map(([id, t]) => <Link key={id} href={`/casos?v=${id}`} aria-current={vista === id ? "page" : undefined}>{t}</Link>)}</nav>
+          <div className="resumen-avisos">
+            {GRUPOS.map(([tipo, titulo]) => <div key={tipo} className="tarjeta"><b>{(avisos ?? []).filter((a) => a.tipo === tipo).length}</b><span className="suave">{titulo}</span></div>)}
+            <div className="tarjeta aviso-llamar"><b>{llamar}</b><span className="suave">Para llamar</span></div>
+          </div>
+          <p className="suave">Revisión automática a las 9 am, 2 pm y 5 pm.</p>
+          {GRUPOS.map(([tipo, titulo]) => {
+            const lista = (avisos ?? []).filter((a) => a.tipo === tipo);
+            if (!lista.length) return null;
+            return (
+              <section key={tipo}>
+                <h2>{titulo} <span className="aviso-simulado">{lista.length}</span></h2>
+                <div className="por-confirmar">
+                  {lista.map((a) => {
+                    const p = a.pedido_id ? porPedido.get(a.pedido_id) : undefined;
+                    const sh = a.shopify_id ? porShopify.get(a.shopify_id) : undefined;
+                    return (
+                      <article key={a.id} className={`tarjeta${a.llamar ? " aviso-llamar" : ""}`}>
+                        {p ? <Huella entrega={p.huella_entrega} devolucion={p.huella_devolucion} /> : null}
+                        <div><strong>{p?.cliente_nombre ?? sh?.cliente_nombre ?? "—"}</strong>
+                          <span className="suave">{p ? `${p.id_externo} · ${p.cliente_ciudad ?? "—"}` : sh?.numero}</span>
+                          <span className="suave">{a.detalle}</span></div>
+                      </article>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+          {!avisos?.length && <p className="suave">Sin avisos abiertos.</p>}
+        </main>
+      </div>
+    );
+  }
   if (vista === "confirmacion") {
     const supabase = await crearClienteServidor();
     const { data: porConfirmar } = await supabase.from("pedidos")

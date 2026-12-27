@@ -635,3 +635,9 @@ td details[open] ul { animation: entra-tarjeta .3s var(--ease-sale) both; }
 }
 td.num, th.num { white-space: nowrap; }
 @media (max-width: 760px) { .pedido-nombre { color: var(--texto); font-weight: 500; } }
+
+/* Logística > Alertas */
+.resumen-avisos { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .75rem; margin: .5rem 0 .25rem; }
+.resumen-avisos .tarjeta { margin: 0; display: flex; flex-direction: column; gap: .15rem; }
+.resumen-avisos b { font-size: 1.6rem; line-height: 1; }
+.aviso-llamar { box-shadow: inset 3px 0 0 #d93c3c; }

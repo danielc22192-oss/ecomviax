@@ -6,6 +6,7 @@ import { ciclo } from "./runner.js";
 import { manejadoresSincronizacion } from "./sincronizacion.js";
 import { manejadoresReglas } from "./reglas.js";
 import { manejadoresMensajeria } from "./mensajeria.js";
+import { manejadoresLogistica } from "./logistica.js";
 import { manejadoresShopify } from "./shopify.js";
 import { servidorLucidbot } from "./lucidbot.js";
 import { manejadoresLucidbotSync } from "./lucidbot_sync.js";
@@ -34,7 +35,7 @@ if (pool) {
   const bucle = async () => {
     while (!detenido) {
       try {
-        await ciclo(pool, { workerId, manejadores: { ...manejadoresVerificacion, ...manejadoresSincronizacion(pool), ...manejadoresReglas(pool), ...manejadoresMensajeria(pool), ...manejadoresShopify(pool), ...manejadoresLucidbotSync(pool), ...manejadoresLucidbotEnvio(pool) }, log });
+        await ciclo(pool, { workerId, manejadores: { ...manejadoresVerificacion, ...manejadoresSincronizacion(pool), ...manejadoresReglas(pool), ...manejadoresMensajeria(pool), ...manejadoresShopify(pool), ...manejadoresLogistica(pool), ...manejadoresLucidbotSync(pool), ...manejadoresLucidbotEnvio(pool) }, log });
       } catch (e) {
         log("error en el ciclo", { error: String(e) });
       }
