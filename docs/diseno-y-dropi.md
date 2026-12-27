@@ -10,3 +10,10 @@ Fecha: 21-dic-2026.
 - Se leyó por el conector de Dropi (solo lectura) el **catálogo de estados (207) y transportadoras (10)**: datos de catálogo, no personales. La traducción a estados internos se rehízo con esos nombres reales; lo que no se reconoce pasa a "novedad" para revisión humana. Es **provisional** hasta contrastarla con pedidos reales.
 - Se consultaron 2 pedidos solo para ver los campos disponibles: `order_id, status, customer_name, customer_phone, city, total, currency, payment_method, shipping_company, rate_type, created_at, tracking_code`. **No se guardaron en ninguna base ni en el repositorio.** Observación: no trae fecha de última actualización ni historial de estados; habrá que detectar el cambio comparando el estado en cada lectura.
 - Para leer pedidos reales de forma permanente hace falta (a) un entorno de PRODUCCIÓN separado, porque D09 prohíbe datos personales reales en desarrollo (los pedidos traen nombre y teléfono), y (b) una credencial de Dropi para el worker, que no puede usar el conector de esta sesión.
+
+## Diseño actual: Horizon (diciembre de 2026)
+- Elegido por el propietario. Estilo propio inspirado en Horizon UI (no se copió código): `apps/web/app/globals.css`, letra DM Sans. Claro por defecto en computador y oscuro en celular; el botón de tema lo cambia.
+- Menú de 4 opciones: Inicio, Pedidos, Mensajes y Más (`/mas`: Resumen completo, Alertas, Casos, Shopify, Integraciones).
+- Inicio muestra 3 cifras, "Para atender hoy" y pedidos de los últimos 7 días. Lo que tenía antes está en `/resumen`.
+- `/atender` abre las listas de Responder (contactos sin respuesta de los últimos 7 días), Resolver (pedidos en novedad) y Avisar (novedad cuyo estado en Dropi menciona "oficina"). Pedido y contacto se unen por la huella del teléfono (`lib/atender.ts`). El envío sigue pidiendo confirmación.
+- "Ventas" suma los pedidos de Dropi del periodo, sin cancelados ni devueltos.

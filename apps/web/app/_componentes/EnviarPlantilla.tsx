@@ -5,13 +5,14 @@ import { enviarPlantilla } from "../mensajes/actions";
 export interface FilaContacto { id: string; nombre: string; motivos: string; tiempos: string; fuera24h: boolean }
 export interface Plantilla { id: string; nombre: string }
 
-function Envio({ c, plantillas }: { c: FilaContacto; plantillas: Plantilla[] }) {
-  const [flujo, setFlujo] = useState("");
+/** Plantilla → confirmación → envío. `sugerida` solo la deja elegida: siempre falta el clic de la persona. */
+export function Envio({ c, plantillas, sugerida = "", titulo = "Enviar plantilla" }: { c: Pick<FilaContacto, "id" | "nombre" | "fuera24h">; plantillas: Plantilla[]; sugerida?: string; titulo?: string }) {
+  const [flujo, setFlujo] = useState(sugerida);
   const [r, enviar, enviando] = useActionState(enviarPlantilla, null);
   const nombre = plantillas.find((p) => p.id === flujo)?.nombre;
   return (
-    <details style={{ marginTop: ".6rem" }}>
-      <summary>Enviar plantilla</summary>
+    <details className="envio">
+      <summary>{titulo}</summary>
       <form action={enviar} style={{ marginTop: ".6rem" }}>
         <input type="hidden" name="contacto" value={c.id} />
         <select name="flujo" aria-label={`Plantilla para ${c.nombre}`} value={flujo} onChange={(e) => setFlujo(e.target.value)} required>

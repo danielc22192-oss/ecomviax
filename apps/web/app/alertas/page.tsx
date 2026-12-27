@@ -22,7 +22,7 @@ export default async function Alertas({ searchParams }: { searchParams: Promise<
 
   return (
     <div className="app">
-      <Menu activo="alertas" />
+      <Menu activo="mas" />
       <main className="contenido">
         <div className="cabecera"><h1>Alertas</h1><p className="suave">Reglas automáticas sobre los pedidos. No usan inteligencia artificial. <AvisoDatos modo={modoDatos} /></p></div>
         {error && <p role="alert" className="error">No se pudo completar la acción. Revisa tu rol.</p>}

@@ -24,7 +24,7 @@ export function MapaOperacion({ puntos }: { puntos: PuntoMapa[] }) {
         {ubicados.map((p) => (
           <g key={p.ciudad} transform={`translate(${p.xy[0]} ${p.xy[1]})`}>
             {p.problemas > 0 ? (<><circle r="34" fill="url(#halo)" className="mapa-halo" /><circle r="6" className="punto-malo" /><circle r="6" className="onda" /></>) : <circle r="4.5" className="punto-ok" />}
-            <title>{p.ciudad}: {p.total} pedidos{p.problemas ? `, ${p.problemas} con problemas` : ""}</title>
+            <title>{`${p.ciudad}: ${p.total} pedidos${p.problemas ? `, ${p.problemas} con problemas` : ""}`}</title>
           </g>
         ))}
       </svg>

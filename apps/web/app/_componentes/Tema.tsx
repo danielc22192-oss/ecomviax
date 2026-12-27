@@ -8,7 +8,7 @@ export function Tema() {
   function alternar() {
     const nuevo = tema === "oscuro" ? "claro" : "oscuro";
     document.documentElement.dataset.tema = nuevo;
-    try { localStorage.setItem("tema", nuevo); } catch {}
+    try { localStorage.setItem("tema-horizon", nuevo); } catch {}
     setTema(nuevo);
   }
   return (

@@ -8,7 +8,7 @@ export interface DatosLucid {
 }
 
 /** Supabase entrega máximo 1000 filas por consulta: se leen todas las páginas. */
-async function todas<T>(pagina: (a: number, b: number) => PromiseLike<{ data: unknown[] | null; error: unknown }>): Promise<T[]> {
+export async function todas<T>(pagina: (a: number, b: number) => PromiseLike<{ data: unknown[] | null; error: unknown }>): Promise<T[]> {
   const out: T[] = [];
   for (let i = 0; ; i += 1000) {
     const { data, error } = await pagina(i, i + 999);

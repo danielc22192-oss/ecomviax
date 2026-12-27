@@ -1,149 +1,101 @@
+import Link from "next/link";
+import type { CSSProperties, ReactNode } from "react";
 import { crearClienteServidor } from "@/lib/supabase/server";
-import { AvisoDatos } from "./_componentes/AvisoDatos";
-import { Menu } from "./_componentes/Menu";
-import { ResumenShopify } from "./_componentes/ResumenShopify";
-import { Spark } from "./_componentes/Spark";
-import { EfectosPanel } from "./_componentes/EfectosPanel";
-import { PanelLucidbot, datosLucidbot } from "./_componentes/PanelLucidbot";
-import { Periodo } from "./_componentes/Periodo";
+import { ventas, type Tarea } from "@/lib/atender";
 import { periodoDe } from "@/lib/periodo";
-import { periodoAnterior, serieDiaria, variacion } from "@/lib/serie";
-import { MapaOperacion, type PuntoMapa } from "./_componentes/MapaOperacion";
+import { diaBogota } from "@/lib/serie";
+import { AvisoDatos } from "./_componentes/AvisoDatos";
+import { datosAtender } from "./_componentes/datosAtender";
+import { Menu } from "./_componentes/Menu";
+import { datosLucidbot, todas } from "./_componentes/PanelLucidbot";
 import { crearEmpresa } from "./empresa-actions";
-import { cerrarSesion } from "./login/actions";
 
 export const dynamic = "force-dynamic";
 
-const ETIQUETAS: Record<string, string> = {
-  pedidos: "Pedidos", mensajes: "Mensajes", ia: "Uso de IA", almacenamiento: "Almacenamiento", procesamiento: "Procesamiento",
-};
+const DIA = 86_400_000;
+const pesos = (n: number) => new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(n);
+const icono = (d: string): ReactNode => (
+  <em aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={d} /></svg></em>
+);
+const TAREAS: [Tarea, string, string, string][] = [
+  ["responder", "cliente espera respuesta", "clientes esperan respuesta", "Responder"],
+  ["resolver", "pedido con novedad", "pedidos con novedad", "Resolver"],
+  ["avisar", "por recoger en oficina", "por recoger en oficina", "Avisar"],
+];
 
-export default async function Panel({ searchParams }: { searchParams: Promise<{ error?: string; desde?: string; hasta?: string }> }) {
+function CrearEmpresa({ error }: { error: boolean }) {
+  return (
+    <section className="tarjeta" aria-label="Crear empresa">
+      <h2>Crea tu empresa</h2>
+      <p className="suave">Es el espacio donde vivirán tus pedidos, clientes y automatizaciones.</p>
+      <form action={crearEmpresa} className="formulario">
+        <label>Nombre de la empresa<input name="nombre" required minLength={2} maxLength={80} /></label>
+        <button type="submit">Crear empresa</button>
+      </form>
+      {error && <p role="alert" className="error">No se pudo crear la empresa. Revisa el nombre.</p>}
+    </section>
+  );
+}
+
+export default async function Inicio({ searchParams }: { searchParams: Promise<{ error?: string; desde?: string; hasta?: string }> }) {
   const { error, desde: desdeQ, hasta: hastaQ } = await searchParams;
-  const supabase = await crearClienteServidor();
-  const { data: conexionDatos } = await supabase.from("conexiones").select("modo").eq("proveedor", "dropi").maybeSingle();
-  const modoDatos = conexionDatos?.modo;
-  // Periodo del tablero: por defecto el mes en curso (Bogotá, UTC-5); el corte reinicia cada mes. Las alertas NO dependen del periodo.
   const p = periodoDe(desdeQ, hastaQ);
-  const { desde, hasta, limiteSup } = p;
+  const supabase = await crearClienteServidor();
   // Todo se consulta con la sesión del usuario: la base (RLS) solo devuelve lo de sus empresas.
-  const { data: membresias } = await supabase.from("miembros").select("rol, empresas(id, nombre)");
-  const periodo = new Date().toISOString().slice(0, 7) + "-01";
-  const { data: uso } = await supabase.from("uso_empresa").select("empresa_id, metrica, cantidad").eq("periodo", periodo);
-  const { data: auditoria } = await supabase
-    .from("auditoria").select("id, empresa_id, accion, tabla, creada_en").order("creada_en", { ascending: false }).limit(10);
-
-  const { data: resumen } = membresias?.length ? await supabase.rpc("resumen_operacion") : { data: null };
-  const r = resumen as { pedidos_total: number; entregados: number; tasa_entrega: number | null; horas_promedio_entrega: number | null; valor_en_curso: number; alertas_abiertas: number; casos_abiertos: number; mensajes_pendientes: number } | null;
-
-  const base = () => supabase.from("pedidos").select("id", { count: "exact", head: true }).gte("creado_externo", `${desde}T00:00:00-05:00`).lt("creado_externo", `${limiteSup}T00:00:00-05:00`);
-  const conteo = async (estado?: string) => {
-    if (!membresias?.length) return 0;
-    const q = estado ? base().eq("estado", estado) : base();
-    return (await q).count ?? 0;
-  };
-  const [pTotal, pEntregados, pCancelados, pDevueltos] = await Promise.all([conteo(), conteo("entregado"), conteo("cancelado"), conteo("devuelto")]);
-  const pct = (n: number) => (pTotal ? `${Math.round((n / pTotal) * 1000) / 10} %` : "—");
-  const { data: filas } = membresias?.length
-    ? await supabase.from("pedidos").select("cliente_ciudad, estado, creado_externo").gte("creado_externo", `${desde}T00:00:00-05:00`).lt("creado_externo", `${limiteSup}T00:00:00-05:00`).limit(2000)
-    : { data: null };
-  const porCiudad = new Map<string, PuntoMapa>();
-  for (const f of filas ?? []) {
-    const ciudad = (f.cliente_ciudad as string | null) ?? "";
-    if (!ciudad) continue;
-    const p = porCiudad.get(ciudad) ?? { ciudad, total: 0, problemas: 0 };
-    p.total++; if (f.estado === "novedad" || f.estado === "devuelto") p.problemas++;
-    porCiudad.set(ciudad, p);
+  const { data: membresias } = await supabase.from("miembros").select("rol").limit(1);
+  if (!membresias?.length) {
+    return <div className="app"><Menu activo="inicio" /><main className="contenido"><div className="cabecera"><h1>Inicio</h1></div><CrearEmpresa error={Boolean(error)} /></main></div>;
   }
-  const puntos = [...porCiudad.values()];
-  const ant = periodoAnterior(desde, hasta);
-  const pAnterior = membresias?.length
-    ? (await supabase.from("pedidos").select("id", { count: "exact", head: true }).gte("creado_externo", `${ant.desde}T00:00:00-05:00`).lt("creado_externo", `${ant.limiteSup}T00:00:00-05:00`)).count ?? 0
-    : 0;
-  const varPed = variacion(pTotal, pAnterior);
-  const fechasDe = (est?: string) => (filas ?? []).filter((f) => !est || f.estado === est).map((f) => f.creado_externo as string).filter(Boolean);
-  const serTotal = serieDiaria(fechasDe(), desde, hasta), serEnt = serieDiaria(fechasDe("entregado"), desde, hasta);
-  const serCan = serieDiaria(fechasDe("cancelado"), desde, hasta), serDev = serieDiaria(fechasDe("devuelto"), desde, hasta);
-
-  const lucid = membresias?.length ? await datosLucidbot(desde, limiteSup) : null;
+  const semana = new Date(Date.parse(`${p.hoy}T00:00:00Z`) - 6 * DIA).toISOString().slice(0, 10);
+  const pedidosDesde = (desde: string, hasta?: string) => todas<{ estado: string; total: string; creado_externo: string }>((a, b) => {
+    const q = supabase.from("pedidos").select("estado, total, creado_externo").gte("creado_externo", `${desde}T00:00:00-05:00`);
+    return (hasta ? q.lt("creado_externo", `${hasta}T00:00:00-05:00`) : q).order("creado_externo").order("id").range(a, b);
+  });
+  const [{ data: conexion }, pedidos, recientes, atender, lucid] = await Promise.all([
+    supabase.from("conexiones").select("modo").eq("proveedor", "dropi").maybeSingle(),
+    pedidosDesde(p.desde, p.limiteSup), pedidosDesde(semana), datosAtender(), datosLucidbot(p.desde, p.limiteSup),
+  ]);
+  const entregados = pedidos.filter((x) => x.estado === "entregado").length;
+  const elegido = p.presets.find((x) => x.d === p.desde && x.h === p.hasta)?.t;
+  const deCuando = elegido === "Hoy" ? "de hoy" : elegido === "7 días" ? "de 7 días" : p.esMesActual ? "del mes" : "del periodo";
+  const dias = Array.from({ length: 7 }, (_, i) => new Date(Date.parse(`${semana}T00:00:00Z`) + i * DIA).toISOString().slice(0, 10));
+  const barras = dias.map((d) => ({ d, n: recientes.filter((x) => diaBogota(x.creado_externo) === d).length }));
+  const max = Math.max(...barras.map((b) => b.n)), mejor = max ? barras.findLast((b) => b.n === max)?.d : undefined;
 
   return (
     <div className="app">
-      <EfectosPanel />
       <Menu activo="inicio" />
       <main className="contenido">
-        <div className="cabecera"><h1>Inicio</h1><p>Vista general de tu operación.</p></div>
-        {!membresias?.length && (
-          <section className="tarjeta" aria-label="Crear empresa">
-            <h2>Crea tu empresa</h2>
-            <p className="suave">Es el espacio donde vivirán tus pedidos, clientes y automatizaciones.</p>
-            <form action={crearEmpresa} className="formulario">
-              <label>Nombre de la empresa<input name="nombre" required minLength={2} maxLength={80} /></label>
-              <button type="submit">Crear empresa</button>
-            </form>
-            {error && <p role="alert" className="error">No se pudo crear la empresa. Revisa el nombre.</p>}
+        <div className="cabecera cabecera-inicio">
+          <h1>Inicio</h1>
+          <nav className="segmentos" aria-label="Periodo">
+            {p.presets.map((x) => <Link key={x.t} href={`/?desde=${x.d}&hasta=${x.h}`} aria-current={x.t === elegido ? "true" : undefined}>{x.t}</Link>)}
+          </nav>
+          {conexion?.modo !== "real" && <AvisoDatos modo={conexion?.modo} />}
+        </div>
+        <section className="cifras" aria-label="Cifras del periodo">
+          <div className="cifra">{icono("M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8")}<div><span>Ventas {deCuando}</span><b>{pesos(ventas(pedidos))}</b><small>sin cancelados ni devueltos</small></div></div>
+          <div className="cifra">{icono("M20 6L9 17l-5-5")}<div><span>Entregados</span><b>{pedidos.length ? `${Math.round((entregados / pedidos.length) * 100)} %` : "—"}</b><small>{entregados} de {pedidos.length} pedidos</small></div></div>
+          <div className="cifra">{icono("M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z")}<div><span>Atendidos</span><b>{lucid.m.efectividad === null ? "—" : `${lucid.m.efectividad} %`}</b><small>{lucid.m.atendidos} de {lucid.m.contactos} clientes</small></div></div>
+        </section>
+        <div className="dos">
+          <section className="tarjeta" aria-labelledby="t-atender">
+            <h2 id="t-atender">Para atender hoy</h2>
+            {TAREAS.map(([k, uno, varios, boton]) => {
+              const n = atender[k].length;
+              return <div key={k} className="tarea"><b>{n}</b><span>{n === 1 ? uno : varios}</span>{n > 0 ? <Link href={`/atender?t=${k}`} className="boton">{boton}</Link> : <small className="suave">Al día</small>}</div>;
+            })}
           </section>
-        )}
-        {r && (
-          <>
-            <section aria-label="Periodo">
-              <h2>Periodo <AvisoDatos modo={modoDatos} /></h2>
-              <Periodo p={p} ruta="/" />
-              <div className="kpis kpis-4">
-                <div className="kpi kpi-brillo"><div className="etiqueta">Pedidos del periodo</div><div className="valor valor-grad">{pTotal}</div>
-                  <div className={`detalle ${varPed === null ? "" : varPed >= 0 ? "ok" : "malo"}`}>{varPed === null ? "en el periodo" : `${varPed >= 0 ? "▲" : "▼"} ${Math.abs(varPed).toString().replace(".", ",")} % vs. periodo anterior`}</div><Spark datos={serTotal} color="#22d3ee" /></div>
-                <div className="kpi"><div className="etiqueta">Entregados</div><div className="valor">{pEntregados}</div><div className="detalle ok">{pct(pEntregados)} del total</div><Spark datos={serEnt} color="#34d399" /></div>
-                <div className="kpi kpi-malo"><div className="etiqueta">Cancelados</div><div className="valor">{pCancelados}</div><div className="detalle">{pct(pCancelados)}</div><Spark datos={serCan} color="#ff4d6a" /></div>
-                <div className="kpi kpi-malo"><div className="etiqueta">Devueltos</div><div className="valor">{pDevueltos}</div><div className="detalle">{pct(pDevueltos)}</div><Spark datos={serDev} color="#ff4d6a" /></div>
-              </div>
-            </section>
-            <ResumenShopify desde={desde} hasta={hasta} limiteSup={limiteSup} pedidosDropi={pTotal} serieDropi={serTotal} />
-            {lucid?.vinculo && (
-              <section aria-label="Efectividad de mensajes">
-                <h2>Efectividad de mensajes</h2>
-                <PanelLucidbot d={lucid} />
-                <p className="suave" style={{ marginTop: ".5rem" }}><a href={`/mensajes?desde=${desde}&hasta=${hasta}`}>Ver qué hacer en Mensajes</a></p>
-              </section>
-            )}
-            <section aria-label="En movimiento">
-              <h2>En movimiento ahora</h2>
-              <div className="kpis kpis-4">
-                <div className={`kpi${r.alertas_abiertas > 0 ? " kpi-malo" : ""}`}><div className="etiqueta">Alertas abiertas</div><div className="valor">{r.alertas_abiertas}</div></div>
-                <div className="kpi"><div className="etiqueta">Casos abiertos</div><div className="valor">{r.casos_abiertos}</div></div>
-                <div className="kpi"><div className="etiqueta">Mensajes por aprobar</div><div className="valor">{r.mensajes_pendientes}</div></div>
-                <div className="kpi"><div className="etiqueta">Valor en curso</div><div className="valor valor-moneda">{new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(Number(r.valor_en_curso))}</div></div>
-              </div>
-            </section>
-          </>
-        )}
-        {puntos.length > 0 && (
-          <section aria-label="Mapa de la operación">
-            <h2>Mapa del periodo <AvisoDatos modo={modoDatos} /></h2>
-            <MapaOperacion puntos={puntos} />
+          <section className="tarjeta" aria-labelledby="t-dias">
+            <h2 id="t-dias">Pedidos por día</h2>
+            <div className="barras" role="img" aria-label={`Pedidos de los últimos 7 días: ${barras.map((b) => b.n).join(", ")}`}>
+              {barras.map((b) => (
+                <div key={b.d}><small>{b.n}</small><i className={b.d === mejor ? "mejor" : undefined} style={{ "--alto": max ? b.n / max : 0 } as CSSProperties} />
+                  <span>{new Date(`${b.d}T12:00:00Z`).toLocaleDateString("es-CO", { weekday: "short", timeZone: "UTC" }).slice(0, 3)}</span></div>
+              ))}
+            </div>
           </section>
-        )}
-        {membresias?.map((m) => {
-          const empresa = Array.isArray(m.empresas) ? m.empresas[0] : m.empresas;
-          if (!empresa) return null;
-          const usoEmpresa = (uso ?? []).filter((u) => u.empresa_id === empresa.id);
-          const eventos = (auditoria ?? []).filter((a) => a.empresa_id === empresa.id);
-          return (
-            <section key={empresa.id} className="tarjeta" aria-label={empresa.nombre}>
-              <h2>{empresa.nombre} <small className="suave">({m.rol})</small></h2>
-              <h3>Uso de este mes</h3>
-              {usoEmpresa.length ? (
-                <ul>{usoEmpresa.map((u) => <li key={u.metrica}>{ETIQUETAS[u.metrica] ?? u.metrica}: {u.cantidad}</li>)}</ul>
-              ) : <p className="suave">Sin uso registrado todavía.</p>}
-              {eventos.length > 0 && (
-                <>
-                  <h3>Actividad reciente</h3>
-                  <ul>{eventos.map((a) => <li key={a.id}>{new Date(a.creada_en).toLocaleString("es-CO", { timeZone: "America/Bogota" })} · {a.accion} en {a.tabla}</li>)}</ul>
-                </>
-              )}
-            </section>
-          );
-        })}
-        <form action={cerrarSesion} className="solo-movil"><button type="submit" className="secundario">Cerrar sesión</button></form>
+        </div>
       </main>
     </div>
   );
