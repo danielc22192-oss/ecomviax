@@ -24,3 +24,14 @@ test("novedad antigua genera caso de tipo novedad; los pedidos finales nunca", (
 test("el pedido con guía en estado inicial se evalúa por movimiento, no por guía", () => {
   assert.equal(sugerirCaso(p({ estado: "en_preparacion", guia: "G2", actualizadoExterno: hace(5) }), ahora), null);
 });
+
+import { motivoRecomendado, mensajeCas, instruccionClaude } from "./index.ts";
+test("motivo recomendado y mensaje del CAS", () => {
+  assert.equal(motivoRecomendado(p({ estado: "pendiente", guia: null, creadoExterno: hace(80) }), ahora), "pendiente");
+  assert.equal(motivoRecomendado(p({ estado: "novedad", actualizadoExterno: hace(30) }), ahora), "transportadora");
+  assert.equal(motivoRecomendado(p({ actualizadoExterno: hace(300) }), ahora), "indemnizacion");
+  assert.equal(motivoRecomendado(p({ actualizadoExterno: hace(30) }), ahora), "sin_movimiento");
+  const m = mensajeCas("indemnizacion", p({ actualizadoExterno: hace(300) }), ahora);
+  assert.match(m, /SIM-1 con guía G1/); assert.match(m, /12 día\(s\)/); assert.match(m, /indemnización/);
+  assert.match(instruccionClaude(p({}), m), /espera mi confirmación/);
+});

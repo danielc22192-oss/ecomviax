@@ -1,6 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
-import { sugerirCaso, type EstadoPedido } from "@ecomviax/core";
+import { mensajeCas, PREFIJO_MENSAJE_CAS, MOTIVOS_CAS, motivoRecomendado, NOMBRE_MOTIVO, sugerirCaso, type EstadoPedido, type MotivoCas } from "@ecomviax/core";
 import { crearClienteServidor } from "@/lib/supabase/server";
 
 const volver = (error: boolean) => redirect(error ? "/casos?error=1" : "/casos");
@@ -32,13 +32,19 @@ export async function crearCasoSugerido(formData: FormData) {
   if (!ped) return volver(true);
   const sug = sugerirCaso({ idExterno: ped.id_externo, estado: ped.estado as EstadoPedido, guia: ped.guia, transportadora: ped.transportadora, creadoExterno: ped.creado_externo, actualizadoExterno: ped.actualizado_externo }, new Date());
   if (!sug) return volver(true);
+  const paraCaso = { idExterno: ped.id_externo, estado: ped.estado as EstadoPedido, guia: ped.guia, transportadora: ped.transportadora, creadoExterno: ped.creado_externo, actualizadoExterno: ped.actualizado_externo };
+  const elegido = String(formData.get("motivo") ?? "");
+  const motivo: MotivoCas = (MOTIVOS_CAS as readonly string[]).includes(elegido) ? (elegido as MotivoCas) : motivoRecomendado(paraCaso, new Date());
   const { data: abiertos } = await supabase.from("casos").select("id").eq("pedido_id", pedidoId).in("estado", ["abierto", "en_gestion"]).limit(1);
   if (abiertos?.length) return volver(false); // ya existe un caso abierto para este pedido
   const { data: id, error } = await supabase.rpc("abrir_caso", { p_pedido: pedidoId, p_tipo: sug.tipo, p_titulo: sug.titulo });
   if (error || !id) return volver(true);
   const { error: e2 } = await supabase.rpc("anotar_caso", {
     p_caso: id as string,
-    p_texto: `Motivo: ${sug.motivo} Solución sugerida: ${sug.solucion} (Caso interno de ECOMVIAX; el registro en Dropi está pendiente de conectar.)`,
+    p_texto: `Motivo: ${sug.motivo} Solución sugerida: ${sug.solucion} (Caso interno de ECOMVIAX; en Dropi se abre con el botón flotante.)`,
   });
-  volver(Boolean(e2));
+  // Mensaje listo para el CAS de Dropi, con el motivo elegido (reglas fijas, sin IA).
+  const msg = mensajeCas(motivo, paraCaso, new Date());
+  const { error: e3 } = await supabase.rpc("anotar_caso", { p_caso: id as string, p_texto: `${PREFIJO_MENSAJE_CAS} (${NOMBRE_MOTIVO[motivo]}): ${msg}` });
+  volver(Boolean(e2 || e3));
 }
