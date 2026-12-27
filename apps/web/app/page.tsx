@@ -26,9 +26,9 @@ const TAREAS: [Tarea, string, string, string][] = [
 ];
 
 const ESTADOS = [
-  ["entregado", "Entregados", "#4ade9b"],
-  ["cancelado", "Cancelados", "#8893a6"],
-  ["devuelto", "Devueltos", "#ff5470"],
+  ["entregado", "Entregados", "#9aa3a8"],
+  ["cancelado", "Cancelados", "#9aa3a8"],
+  ["devuelto", "Devueltos", "#ff7d86"],
 ] as const;
 
 function CrearEmpresa({ error }: { error: boolean }) {
@@ -106,9 +106,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         <section id="periodo" className="linea-periodo" aria-label="Periodo de las cifras"><Periodo p={p} ruta="/" ancla="#periodo" /></section>
         <div className="numeros">
           <section className="cuadro"><span className="suave">Ventas {cuando}</span><b>{pesos(ventas(pedidos))}</b>
-            <Grafica id="g-ventas" color="#2f7bff" texto="Ventas por día" datos={serie(pedidos, (x) => ventas([x]))} /></section>
+            <Grafica id="g-ventas" color="#c8f169" texto="Ventas por día" datos={serie(pedidos, (x) => ventas([x]))} /></section>
           <section className="cuadro"><span className="suave">Pedidos</span><b>{pedidos.length}</b>
-            <Grafica id="g-pedidos" color="#8fb6ff" texto="Pedidos por día" datos={serie(pedidos, () => 1)} /></section>
+            <Grafica id="g-pedidos" color="#9aa3a8" texto="Pedidos por día" datos={serie(pedidos, () => 1)} /></section>
           {estados.map((e) => (
             <section key={e.estado} className="cuadro"><span className="suave">{e.titulo}</span>
               <b>{e.ps.length}{pedidos.length > 0 && <small>{Math.round((e.ps.length / pedidos.length) * 100)} %</small>}</b>

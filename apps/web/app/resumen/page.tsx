@@ -65,10 +65,10 @@ export default async function Resumen({ searchParams }: { searchParams: Promise<
               <Periodo p={p} ruta="/resumen" />
               <div className="kpis kpis-4">
                 <div className="kpi kpi-brillo"><div className="etiqueta">Pedidos del periodo</div><div className="valor valor-grad">{pTotal}</div>
-                  <div className={`detalle ${varPed === null ? "" : varPed >= 0 ? "ok" : "malo"}`}>{varPed === null ? "en el periodo" : `${varPed >= 0 ? "▲" : "▼"} ${Math.abs(varPed).toString().replace(".", ",")} % vs. periodo anterior`}</div><Spark datos={serTotal} color="#2f7bff" /></div>
-                <div className="kpi"><div className="etiqueta">Entregados</div><div className="valor">{pEntregados}</div><div className="detalle ok">{pct(pEntregados)} del total</div><Spark datos={serEnt} color="#8fb6ff" /></div>
-                <div className="kpi kpi-malo"><div className="etiqueta">Cancelados</div><div className="valor">{pCancelados}</div><div className="detalle">{pct(pCancelados)}</div><Spark datos={serCan} color="#ff4d6a" /></div>
-                <div className="kpi kpi-malo"><div className="etiqueta">Devueltos</div><div className="valor">{pDevueltos}</div><div className="detalle">{pct(pDevueltos)}</div><Spark datos={serDev} color="#ff4d6a" /></div>
+                  <div className={`detalle ${varPed === null ? "" : varPed >= 0 ? "ok" : "malo"}`}>{varPed === null ? "en el periodo" : `${varPed >= 0 ? "▲" : "▼"} ${Math.abs(varPed).toString().replace(".", ",")} % vs. periodo anterior`}</div><Spark datos={serTotal} color="#c8f169" /></div>
+                <div className="kpi"><div className="etiqueta">Entregados</div><div className="valor">{pEntregados}</div><div className="detalle ok">{pct(pEntregados)} del total</div><Spark datos={serEnt} color="#9aa3a8" /></div>
+                <div className="kpi kpi-malo"><div className="etiqueta">Cancelados</div><div className="valor">{pCancelados}</div><div className="detalle">{pct(pCancelados)}</div><Spark datos={serCan} color="#ff7d86" /></div>
+                <div className="kpi kpi-malo"><div className="etiqueta">Devueltos</div><div className="valor">{pDevueltos}</div><div className="detalle">{pct(pDevueltos)}</div><Spark datos={serDev} color="#ff7d86" /></div>
               </div>
             </section>
             {lucid?.vinculo && (

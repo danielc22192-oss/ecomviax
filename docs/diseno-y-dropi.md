@@ -11,8 +11,8 @@ Fecha: 21-dic-2026.
 - Se consultaron 2 pedidos solo para ver los campos disponibles: `order_id, status, customer_name, customer_phone, city, total, currency, payment_method, shipping_company, rate_type, created_at, tracking_code`. **No se guardaron en ninguna base ni en el repositorio.** Observación: no trae fecha de última actualización ni historial de estados; habrá que detectar el cambio comparando el estado en cada lectura.
 - Para leer pedidos reales de forma permanente hace falta (a) un entorno de PRODUCCIÓN separado, porque D09 prohíbe datos personales reales en desarrollo (los pedidos traen nombre y teléfono), y (b) una credencial de Dropi para el worker, que no puede usar el conector de esta sesión.
 
-## Diseño actual: negro con luz azul (diciembre de 2026)
-- Elegido por el propietario; reemplaza al estilo Horizon, que estuvo publicado unos minutos por error. Un único tema oscuro en `apps/web/app/globals.css`, letra Bricolage Grotesque (licencia OFL).
+## Diseño actual: sobrio con acento lima (diciembre de 2026)
+- Elegido por el propietario; reemplaza al negro con luz azul. Sigue las pautas públicas de Taste Skill (no se copió código): superficies planas, sin brillos ni degradados, un solo acento, pocas cajas y cifras con jerarquía. Un único tema oscuro en `apps/web/app/globals.css`, letra Geist (licencia OFL).
 - Menú flotante abajo con 4 opciones: Inicio, Pedidos, Mensajes y Más (`/mas`: Resumen completo, Alertas, Casos, Shopify, Integraciones y cerrar sesión). La campana roja queda arriba a la derecha.
 - Inicio: arriba, las tareas de hoy (no dependen del periodo) y el aro de mensajes atendidos. Debajo, el periodo (Hoy, 7 días, Este mes, o Desde/Hasta con "Aplicar"; por defecto el mes) que gobierna el aro, ventas, pedidos, entregados, cancelados, devueltos, Shopify contra Dropi y el mapa pequeño de Colombia.
 - El mapa y el cuadro de Shopify y Dropi ya no están en `/resumen`.
