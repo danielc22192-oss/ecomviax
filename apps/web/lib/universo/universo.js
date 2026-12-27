@@ -1,4 +1,4 @@
-// Universo de ECOMVIA Orbital Intelligence: planeta, nebulosa, órbitas, lunas y estrellas con Three.js.
+// Universo de ECOMVIA Orbital Intelligence: globo digital de puntos, nebulosa, órbitas, lunas y estrellas con Three.js.
 // Lo usa _componentes/Universo.tsx, que lo carga aparte solo en el navegador. Sin datos: es pura decoración.
 // Relieve, nubes y nebulosa se calculan una sola vez en texturas; después cada cuadro solo las lee.
 import { WebGLRenderer, Scene, PerspectiveCamera, OrthographicCamera, Mesh, Group, Points, PlaneGeometry, SphereGeometry, TubeGeometry, Curve, BufferGeometry, BufferAttribute, ShaderMaterial, WebGLRenderTarget, Vector2, Vector3, Matrix3, RepeatWrapping, MirroredRepeatWrapping, ClampToEdgeWrapping, LinearFilter, AdditiveBlending, NoBlending, NoToneMapping, LinearSRGBColorSpace } from "three";
@@ -34,39 +34,18 @@ float grano(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.0058371
 void main(){ float asp=res.x/res.y; vec2 q=vec2((vUv.x-.5)*asp,vUv.y-.5);
   vec3 a=texture2D(niebla,q*.50+.5+par*.010+vec2(t*.0011,t*.0005)).rgb, b=texture2D(niebla,q*.31+.21-par*.018-vec2(t*.0007,-t*.0006)).rgb;
   vec2 v=(gl_FragCoord.xy-pl.xy)/pl.z; float cerca=exp(-length(v)*.42), franja=exp(-pow(dot(q-vec2(.25,.05),normalize(vec2(-.45,1.))),2.)*7.);
-  vec3 col=mix(vec3(.078,.098,.137),vec3(.125,.150,.200),smoothstep(-.5,.5,q.y*.6-q.x*.25));
+  vec3 col=mix(vec3(.035,.047,.066),vec3(.055,.073,.098),smoothstep(-.5,.5,q.y*.6-q.x*.25));
   float gas=a.r*b.g, masa=(.25+1.25*cerca)*(.35+.9*franja);
-  col+=vec3(.20,.28,.42)*gas*masa*1.25;
-  col+=vec3(.09,.17,.42)*b.r*a.g*masa*1.5;
-  col+=vec3(.55,.66,.82)*pow(gas,2.)*masa*1.1;
+  col+=vec3(.04,.17,.20)*gas*masa*1.3;
+  col+=vec3(.08,.11,.24)*b.r*a.g*masa*1.4;
+  col+=vec3(.36,.56,.62)*pow(gas,2.)*masa*.8;
   col+=vec3(.25,.55,.75)*pow(b.r*a.g,3.)*masa*.12;
   col*=1.-.80*smoothstep(.25,.9,a.b*.6+b.b*.5);
-  col=mix(col,vec3(.075,.092,.125),bajo);
+  col=mix(col,vec3(.035,.047,.066),bajo);
   col*=mix(1.,.72,smoothstep(.4,1.15,length(q)));
   gl_FragColor=vec4(col*entrada+(grano(gl_FragCoord.xy)-.5)/200.,1.); }`;
 
 const V_PLANETA = `varying vec3 vN; void main(){ vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
-const F_PLANETA = `varying vec3 vN; uniform sampler2D mapa; uniform mat3 suelo,cielo; uniform vec3 luz; uniform float entrada; uniform vec3 vista;
-const float PI=3.1415927;
-vec2 donde(vec3 d){ return vec2(atan(d.z,d.x)/(2.*PI),asin(clamp(d.y,-1.,1.))/PI+.5); }
-vec4 lee(vec2 u){ return texture2D(mapa,u); }
-void main(){ vec3 n=normalize(vN), L=normalize(luz), V=normalize(vista), s=suelo*n, sl=suelo*L, sn=cielo*n, cl=cielo*L;
-  vec2 u=donde(s); vec4 m=lee(u); float e=1./1300.;
-  vec3 este=normalize(vec3(-s.z,0.,s.x)+1e-5), norte=cross(este,s);
-  float hx=lee(u+vec2(e,0.)).r-m.r, hy=lee(u+vec2(0.,e*2.)).r-m.r;
-  vec3 ns=normalize(s-(este*hx+norte*hy)*mix(.7,3.2,m.g));
-  float crudo=dot(n,L), dia=smoothstep(-.06,.30,crudo), dif=max(dot(ns,sl),0.)*dia;
-  float nube=lee(donde(sn)).b, sombra=lee(donde(normalize(sn+cl*.030))).b;
-  vec3 mar=mix(vec3(.016,.022,.066),vec3(.040,.066,.19),m.r), tierra=mix(vec3(.06,.075,.11),vec3(.36,.42,.52),smoothstep(.12,.74,m.r));
-  vec3 col=mix(mar,tierra,m.g)*(dif*2.25+.010)*(1.-.62*sombra*dia);
-  vec3 h=normalize(L+V); col+=vec3(.60,.68,.85)*pow(max(dot(n,h),0.),30.)*(1.-m.g)*(1.-nube)*.42*dia;
-  float vol=clamp((nube-sombra)*1.6+.5,.18,1.);
-  col=mix(col,vec3(.74,.79,.88)*max(crudo,0.)*(.45+1.05*vol)+vec3(.004,.004,.010),nube*.80);
-  col+=vec3(1.,.86,.66)*m.a*(1.-smoothstep(-.12,.10,crudo))*(1.-nube*.8)*.85;
-  float nv=max(dot(n,V),0.), lim=smoothstep(-.35,.6,crudo);
-  col+=(mix(vec3(.18,.30,.55),vec3(.55,.66,.85),.6)*pow(1.-nv,2.4)*1.15+vec3(.45,.80,1.)*pow(1.-nv,6.)*.55)*lim;
-  col+=vec3(.30,.40,.55)*exp(-pow(crudo*9.-.3,2.))*.05;
-  gl_FragColor=vec4((1.-exp(-col*1.4))*entrada,1.); }`;
 const V_HALO = `varying vec2 p; void main(){ p=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
 const F_HALO = `varying vec2 p; uniform vec3 luz; uniform float entrada;
 void main(){ float f=max(length(p)-1.,0.), lado=smoothstep(-.8,.95,dot(normalize(p+1e-5),normalize(luz.xy)));
@@ -79,7 +58,7 @@ void main(){ float d=fract((fase-ang)*sentido/6.2831853), estela=exp(-d*8.);
 const V_BRILLO = `uniform float tam; void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(0.,0.,0.,1.); gl_PointSize=tam; }`;
 const F_BRILLO = `uniform float entrada; void main(){ float d=length(gl_PointCoord-.5)*2.; vec3 c=vec3(1.)*smoothstep(.17,.08,d)+vec3(.55,.70,.92)*exp(-d*4.5)*smoothstep(1.,.5,d); gl_FragColor=vec4(c*entrada,1.); }`;
 const F_LUNA = RUIDO + `varying vec3 vN; uniform vec3 luz,tinte; uniform float entrada;
-void main(){ vec3 n=normalize(vN); float k=.55+.8*fbm(n*4.+tinte*9.); float l=max(dot(n,normalize(luz)),0.); gl_FragColor=vec4((1.-exp(-tinte*k*(l*2.4+.02)))*entrada,1.); }`;
+void main(){ vec3 n=normalize(vN); float k=.55+.8*fbm(n*4.+tinte*9.); float l=max(dot(n,normalize(luz)),0.); gl_FragColor=vec4(1.-exp(-tinte*k*(l*2.4+.02)),entrada); }`;
 const V_ESTRELLAS = `attribute vec4 e; varying float brillo,tono,destello; uniform vec2 par; uniform float t,dpr;
 void main(){ float h=.25+.75*e.z; vec2 q=fract(e.xy+vec2(sin(t*.05*h+e.w*40.),cos(t*.043*h+e.w*71.))*.006*h+vec2(-t*.0004,t*.00022)*h+par*.013*h);
   destello=step(.955,e.w)*pow(max(sin(t*.23+e.x*60.),0.),14.);
@@ -89,6 +68,22 @@ const F_ESTRELLAS = `varying float brillo,tono,destello; uniform float entrada;
 void main(){ vec2 v=(gl_PointCoord-.5)*2.; float d=length(v), k=mix(4.,22.,destello);
   float cruz=destello*(exp(-abs(v.x)*22.)*exp(-abs(v.y)*3.5)+exp(-abs(v.y)*22.)*exp(-abs(v.x)*3.5));
   vec3 c=mix(vec3(.82,.86,.95),vec3(.70,.88,1.),step(.86,tono)); gl_FragColor=vec4(c*brillo*(exp(-d*d*k)+cruz*.6)*smoothstep(1.,.7,d)*entrada,1.); }`;
+
+
+const V_PUNTOS = `attribute float azar; varying float luz, tierra, frente; uniform sampler2D mapa; uniform mat3 suelo; uniform vec3 luzDir; uniform float tam, t;
+const float PI=3.1415927;
+void main(){ vec3 n=normalize(mat3(modelMatrix)*position); vec3 s=suelo*n; vec2 u=vec2(atan(s.z,s.x)/(2.*PI),asin(clamp(s.y,-1.,1.))/PI+.5);
+  vec4 m=texture2D(mapa,u); tierra=m.g; frente=n.z;
+  float pulso=step(.985,azar)*pow(max(sin(t*.8+azar*300.),0.),8.);
+  luz=(.35+.65*smoothstep(-.4,.8,dot(n,normalize(luzDir))))*(1.+pulso*2.5);
+  vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; gl_PointSize=tam*mix(.45,1.15,tierra)*(1.+pulso*1.5); }`;
+const F_PUNTOS = `varying float luz, tierra, frente; uniform float entrada;
+void main(){ if(frente<-.02) discard; float d=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.35,d);
+  vec3 c=mix(vec3(.26,.36,.52)*.32,vec3(.78,.88,1.)*1.15,tierra)*luz*mix(.35,1.,smoothstep(-.02,.5,frente));
+  gl_FragColor=vec4(c*a*entrada,1.); }`;
+const F_NUCLEO = `varying vec3 vN; uniform float entrada; uniform vec3 luz;
+void main(){ vec3 n=normalize(vN); float f=pow(1.-max(n.z,0.),2.2); float l=smoothstep(-.4,.9,dot(n,normalize(luz)));
+  vec3 c=vec3(.028,.036,.055)+vec3(.30,.42,.62)*f*(.35+.65*l)*.9+vec3(.08,.11,.17)*l*.35; gl_FragColor=vec4(c,entrada); }`;
 
 class Elipse extends Curve { constructor(r) { super(); this.r = r; } getPoint(u, v = new Vector3()) { const a = u * Math.PI * 2; return v.set(Math.cos(a) * this.r, 0, Math.sin(a) * this.r); } }
 
@@ -119,8 +114,12 @@ export function iniciarUniverso(canvas, { alListo = () => {}, alRendirse = () =>
   const dpr = { value: 1 }, estrellas = new Points(gE, material(V_ESTRELLAS, F_ESTRELLAS, { par, t, dpr, entrada: fondo }, luces)); estrellas.frustumCulled = false; estrellas.renderOrder = -2; escena.add(estrellas);
 
   const sistema = new Group(); escena.add(sistema);
-  const suelo = { value: new Matrix3() }, cielo = { value: new Matrix3() };
-  const planeta = new Mesh(new SphereGeometry(1, celular ? 72 : 128, celular ? 48 : 96), material(V_PLANETA, F_PLANETA, { mapa: { value: mapa.texture }, suelo, cielo, luz, entrada, vista: { value: new Vector3(0, 0, 1) } })); sistema.add(planeta);
+  const suelo = { value: new Matrix3() };
+  const planeta = new Mesh(new SphereGeometry(0.985, 64, 48), material(V_PLANETA, F_NUCLEO, { entrada, luz }, { transparent: true, depthWrite: true })); sistema.add(planeta);
+  const nP = celular ? 4200 : 7000, pos = new Float32Array(nP * 3), az = new Float32Array(nP), oro = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < nP; i++) { const y = 1 - (2 * (i + 0.5)) / nP, rr = Math.sqrt(1 - y * y), a = i * oro; pos.set([Math.cos(a) * rr, y, Math.sin(a) * rr], i * 3); az[i] = Math.random(); }
+  const gP = new BufferGeometry(); gP.setAttribute("position", new BufferAttribute(pos, 3)); gP.setAttribute("azar", new BufferAttribute(az, 1));
+  const tamP = { value: 3 }, puntos = new Points(gP, material(V_PUNTOS, F_PUNTOS, { mapa: { value: mapa.texture }, suelo, luzDir: luz, tam: tamP, t, entrada }, luces)); puntos.frustumCulled = false; sistema.add(puntos);
   const halo = new Mesh(new PlaneGeometry(5.2, 5.2), material(V_HALO, F_HALO, { luz, entrada }, { ...luces })); halo.position.z = -0.02; halo.renderOrder = -1; sistema.add(halo);
 
   // radio, inclinación, giro, velocidad, tamaño de la luna y su color
@@ -132,12 +131,12 @@ export function iniciarUniverso(canvas, { alListo = () => {}, alRendirse = () =>
     const punta = new Group(); g.add(punta);
     const tam = { value: 20 }, b = new BufferGeometry(); b.setAttribute("position", new BufferAttribute(new Float32Array(3), 3));
     const brillo = new Points(b, material(V_BRILLO, F_BRILLO, { tam, entrada: eOrb }, luces)); brillo.frustumCulled = false;
-    if (luna) punta.add(new Mesh(new SphereGeometry(luna, 28, 20), material(V_PLANETA, F_LUNA, { luz, entrada: eOrb, tinte: { value: new Vector3(...tinte) } }))); else punta.add(brillo);
+    if (luna) punta.add(new Mesh(new SphereGeometry(luna, 28, 20), material(V_PLANETA, F_LUNA, { luz, entrada: eOrb, tinte: { value: new Vector3(...tinte) } }, { transparent: true }))); else punta.add(brillo);
     return { radio, vel, fase, punta, tam, inicio: [2.2, 0.55, 2.75][i] };
   });
 
   let calidad = 1, ancho = 0, alto = 0, reloj = 0, previo = 0, id = 0, muerto = false, parte = 0, abre = 0, muestras = 0, lentos = 0, sitio = null;
-  const PARTES = 16, raton = new Vector2(), suave = new Vector2();
+  const PARTES = 16;
   const medir = () => { ancho = innerWidth; alto = innerHeight; r.setPixelRatio(calidad); r.setSize(ancho, alto, false); dpr.value = calidad; res.value.set(ancho * calidad, alto * calidad); camara.aspect = ancho / alto; camara.updateProjectionMatrix(); };
   calidad = Math.min(devicePixelRatio || 1, celular ? 1.5 : 1.5); medir();
 
@@ -149,43 +148,42 @@ export function iniciarUniverso(canvas, { alListo = () => {}, alRendirse = () =>
     if (++parte > PARTES) { mMapa.dispose(); mNiebla.dispose(); alListo(); }
     return parte > PARTES;
   }
+  // El globo queda fijo en el centro del área de contenido: gira solo, pero no se mueve al bajar la página ni con el mouse.
+  // En el Dashboard (que tiene [data-planeta]) se ve un poco más; en las demás páginas queda muy tenue para no estorbar la lectura.
   function destino() {
-    const h = [...document.querySelectorAll("[data-planeta]")].find((x) => x.offsetParent);
-    if (!h) return { x: ancho * 0.98, y: alto * 1.02, r: Math.max(ancho, alto) * 0.17 };
-    const c = h.getBoundingClientRect(); return { x: c.left + c.width / 2, y: c.top + c.height / 2 + scrollY * 0.22, r: Math.min(c.width, c.height) / 2 * 0.66 };
+    const lado = ancho > 1000 ? 232 : ancho > 760 ? 76 : 0, w = ancho - lado, enInicio = !!document.querySelector("[data-planeta]");
+    return { x: lado + w / 2, y: alto * (ancho > 760 ? 0.44 : 0.4), r: Math.min(w, alto) * (ancho > 760 ? 0.25 : 0.34), b: (enInicio ? 0.5 : 0.25) * (ancho > 760 ? 1 : 0.8) };
   }
   const eje = new Matrix3(), giro = new Matrix3();
   function rotacion(m, a) { const c = Math.cos(a), s = Math.sin(a); giro.set(c, 0, s, 0, 1, 0, -s, 0, c); const z = -0.36, q = Math.cos(z), w = Math.sin(z), x = -0.24, k = Math.cos(x), j = Math.sin(x); eje.set(q, -w, 0, w * k, q * k, -j, w * j, q * j, k); m.value.copy(giro).multiply(eje); }
 
   function dibujar(dt) {
     const listo = calcular(), d = destino(), paso = quieto() || !sitio ? 1 : 1 - Math.exp(-dt * 3.2);
-    sitio ??= { ...d }; for (const k of ["x", "y", "r"]) sitio[k] += (d[k] - sitio[k]) * paso;
-    suave.lerp(raton, Math.min(1, dt * 1.6)); if (celular && !quieto()) suave.set(Math.sin(reloj * 0.11) * 0.5, Math.cos(reloj * 0.09) * 0.4);
-    par.value.set(suave.x, -suave.y); t.value = reloj; fondo.value = quieto() ? 1 : Math.min(1, reloj / 1.2);
-    abre = listo ? (quieto() ? 1 : Math.min(1, abre + dt / 2.2)) : 0; entrada.value = abre * abre * (3 - 2 * abre);
-    bajo.value = 0.55 * Math.min(1, scrollY / 700);
-    const x = sitio.x + suave.x * 9, y = sitio.y + suave.y * 9;
+    sitio ??= { ...d }; for (const k of ["x", "y", "r", "b"]) sitio[k] += (d[k] - sitio[k]) * paso;
+    t.value = reloj; fondo.value = quieto() ? 1 : Math.min(1, reloj / 1.2);
+    abre = listo ? (quieto() ? 1 : Math.min(1, abre + dt / 2.2)) : 0; entrada.value = abre * abre * (3 - 2 * abre) * sitio.b;
+    bajo.value = 0;
+    const x = sitio.x, y = sitio.y;
     pl.value.set(x * calidad, (alto - y) * calidad, sitio.r * calidad);
     const u = (2 * camara.position.z * Math.tan((camara.fov * Math.PI) / 360)) / alto;   // unidades 3D por píxel
-    sistema.position.set((x - ancho / 2) * u, (alto / 2 - y) * u, 0); sistema.scale.setScalar(sitio.r * u * (0.93 + 0.07 * entrada.value)); sistema.rotation.set(suave.y * 0.05, suave.x * 0.06, 0);
-    rotacion(suelo, 2.1 + reloj * 0.011); rotacion(cielo, 2.1 + reloj * 0.0145);
+    sistema.position.set((x - ancho / 2) * u, (alto / 2 - y) * u, 0); sistema.scale.setScalar(sitio.r * u * (0.93 + 0.07 * abre)); tamP.value = Math.max(1.6, sitio.r * calidad * (celular ? 0.02 : 0.016));
+    rotacion(suelo, 2.1 + reloj * 0.011);
     for (const o of orbitas) { const a = o.inicio + reloj * o.vel, dos = Math.PI * 2; o.fase.value = ((a % dos) + dos) % dos; o.punta.position.set(Math.cos(a) * o.radio, 0, Math.sin(a) * o.radio); o.tam.value = (celular ? 20 : 30) * calidad; }
     sistema.visible = listo && y + sitio.r * 2.4 > 0;
     r.setRenderTarget(null); r.clear(); pintar(mFondo, null); r.render(escena, camara);
   }
   function cuadro(ahora) {
     id = 0; if (muerto || document.hidden) return;
-    const pasa = ahora - previo, limite = scrollY > alto * 1.2 ? 66 : 32;   // 30 cuadros por segundo; 15 cuando el planeta ya no se ve
+    const pasa = ahora - previo, limite = 32;   // 30 cuadros por segundo: suficiente para un giro lento
     if (pasa >= limite - 3) {
       const dt = Math.min(0.1, pasa / 1000); previo = ahora; if (!quieto()) reloj += dt;
-      if (parte > PARTES && limite === 32 && !quieto()) { muestras++; if (pasa > 55) lentos++; if (muestras === 40) { if (lentos > 20) { if (calidad > 0.7) { calidad *= 0.72; medir(); } else { pausa = true; alRendirse(); } } muestras = lentos = 0; } }
+      if (parte > PARTES && !quieto()) { muestras++; if (pasa > 55) lentos++; if (muestras === 40) { if (lentos > 20) { if (calidad > 0.7) { calidad *= 0.72; medir(); } else { pausa = true; alRendirse(); } } muestras = lentos = 0; } }
       dibujar(dt);
     }
     if (!quieto() || parte <= PARTES) seguir();
   }
   const seguir = () => { if (!id && !muerto) id = requestAnimationFrame(cuadro); };
-  const oir = [[window, "resize", () => { medir(); seguir(); }], [window, "scroll", seguir], [document, "visibilitychange", seguir], [calmo, "change", seguir],
-    [window, "pointermove", (e) => { if (e.pointerType === "mouse" && !quieto()) raton.set((e.clientX / ancho) * 2 - 1, (e.clientY / alto) * 2 - 1); }],
+  const oir = [[window, "resize", () => { medir(); seguir(); }], [document, "visibilitychange", seguir], [calmo, "change", seguir],
     [canvas, "webglcontextlost", (e) => { e.preventDefault(); muerto = true; alRendirse(); canvas.style.display = "none"; }]];
   oir.forEach(([o, q, f]) => o.addEventListener(q, f, { passive: q !== "webglcontextlost" })); seguir();
   return {
