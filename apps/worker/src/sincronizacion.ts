@@ -1,10 +1,34 @@
 // Sincronización de pedidos (solo LECTURA del proveedor): simulado o real (Dropi por MCP, con el permiso OAuth de solo lectura).
-import { crearClienteMcp, crearProveedorDropiMcp, crearProveedorSimulado, normalizarEstado, type ProveedorPedidos } from "@ecomviax/core";
+import { ESTADOS_FINALES, crearClienteMcp, crearProveedorDropiMcp, crearProveedorSimulado, normalizarEstado, type HuellaCliente, type PedidoExterno, type ProveedorPedidos } from "@ecomviax/core";
 import { conEmpresa, type Pool } from "./db.js";
 import type { Manejador, Trabajo } from "./handlers.js";
 import { huella } from "./shopify.js";
 
 export interface ResultadoSync { leidos: number; creados: number; actualizados: number }
+
+const MAX_HUELLAS_POR_LECTURA = 40;   // tope por lectura (cada 10 min) para no saturar a Dropi
+const HUELLA_VIGENTE_MS = 24 * 3600_000;
+
+/** Pide la huella (solo lectura) de los pedidos vivos que no la tienen o la tienen de hace más de 24 h.
+ *  Mapa idExterno → huella (null = Dropi no la encontró). Un fallo de Dropi aquí nunca rompe la sincronización de pedidos. */
+async function consultarHuellas(pool: Pool, empresa: string, proveedor: ProveedorPedidos, pedidos: PedidoExterno[]): Promise<Map<string, HuellaCliente | null>> {
+  const mapa = new Map<string, HuellaCliente | null>();
+  if (!proveedor.huellaDe) return mapa;
+  const vivos = pedidos.filter((p) => p.clienteTelefono && !ESTADOS_FINALES.includes(normalizarEstado(p.estadoExterno, p.transportadora)));
+  if (!vivos.length) return mapa;
+  const recientes = await conEmpresa(pool, empresa, async (c) => new Set((await c.query<{ id_externo: string }>(
+    "select id_externo from public.pedidos where proveedor = $1 and id_externo = any($2) and huella_en > now() - ($3 || ' milliseconds')::interval",
+    [proveedor.nombre, vivos.map((p) => p.idExterno), String(HUELLA_VIGENTE_MS)])).rows.map((r) => r.id_externo)));
+  const porTelefono = new Map<string, HuellaCliente | null>();
+  for (const p of vivos.filter((x) => !recientes.has(x.idExterno)).slice(0, MAX_HUELLAS_POR_LECTURA)) {
+    const tel = p.clienteTelefono!;
+    try {
+      if (!porTelefono.has(tel)) porTelefono.set(tel, await proveedor.huellaDe(tel));
+      mapa.set(p.idExterno, porTelefono.get(tel) ?? null);
+    } catch { /* se reintenta en la próxima lectura */ }
+  }
+  return mapa;
+}
 
 /** Lee del proveedor y guarda pedidos + historial dentro de la empresa fijada. Idempotente: repetirla no duplica nada. */
 export async function sincronizarPedidos(pool: Pool, empresa: string, proveedor: ProveedorPedidos): Promise<ResultadoSync> {
@@ -19,6 +43,7 @@ export async function sincronizarPedidos(pool: Pool, empresa: string, proveedor:
 
   try {
     const pedidos = await proveedor.listarPedidos({});
+    const huellas = await consultarHuellas(pool, empresa, proveedor, pedidos);
     return await conEmpresa(pool, empresa, async (c) => {
       let creados = 0, actualizados = 0;
       for (const p of pedidos) {
@@ -42,6 +67,11 @@ export async function sincronizarPedidos(pool: Pool, empresa: string, proveedor:
         // La huella del teléfono (nunca el número) sirve para cruzar con Shopify; se completa también en pedidos sin cambios.
         const h = huella(p.clienteTelefono ?? "");
         if (h) await c.query("update public.pedidos set telefono_hash = $1 where company_id = $2 and proveedor = $3 and id_externo = $4 and telefono_hash is distinct from $1", [h, empresa, proveedor.nombre, p.idExterno]);
+        const hc = huellas.get(p.idExterno);
+        if (hc !== undefined) await c.query(
+          `update public.pedidos set huella_entrega = $4, huella_devolucion = $5, huella_en = now()
+           where company_id = $1 and proveedor = $2 and id_externo = $3`,
+          [empresa, proveedor.nombre, p.idExterno, hc?.entrega ?? null, hc?.devolucion ?? null]);
         if (!fila) continue; // sin cambios: no se toca el historial (así no crece con cada lectura)
         const id = fila.id;
         for (const h of p.historial) {

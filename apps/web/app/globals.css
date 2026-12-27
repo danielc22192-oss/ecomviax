@@ -453,3 +453,19 @@ a.item:hover b { color: var(--acento); }
   .pedido-tarjeta .acciones select { flex: 1; min-width: 0; }
 }
 @media (max-width: 760px) { .buscar-pedidos + .filtros { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding-inline: 0; } .buscar-pedidos + .filtros a { padding: .45rem .85rem; font-size: .86rem; } }
+
+/* Huella del comprador (Dropi): anillo verde, ámbar, rojo o gris sin datos */
+.huella { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; }
+.huella svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.huella circle { fill: none; stroke-width: 3.5; }
+.huella-pista { stroke: var(--barra); }
+.huella-arco { stroke: var(--tenue); stroke-linecap: round; }
+.huella b { font-size: .8rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.huella-verde .huella-arco { stroke: var(--ok); }
+.huella-ambar .huella-arco { stroke: var(--ambar); }
+.huella-rojo .huella-arco { stroke: var(--error); }
+.huella-gris b { color: var(--tenue); }
+.por-confirmar { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .75rem; }
+.por-confirmar article { display: flex; align-items: center; gap: .9rem; }
+.por-confirmar article > div { min-width: 0; }
+.por-confirmar strong, .por-confirmar span.suave { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
