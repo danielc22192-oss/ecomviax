@@ -45,3 +45,7 @@ Daniel eligió entre cuatro opciones (azul zafiro, cian, esmeralda y oro) el azu
 ## Ajuste del 27 de diciembre: Tierra de noche
 
 El planeta del fondo pasó de ser solo puntos a una Tierra de noche más real: océanos, continentes con relieve, nubes, atmósfera azul zafiro y luces de ciudades en el lado oscuro, con la malla de puntos muy fina encima. Es decoración generada en el navegador, no muestra datos. Sigue centrado, gira solo y no se mueve al bajar la página. Está más transparente (más en celular) para no estorbar la lectura. Archivo: `apps/web/lib/universo/universo.js`.
+
+## Ajuste del 27 de diciembre: nuevo Dashboard y página Operación
+
+Orden del Dashboard (`/`): saludo en nube y estado en línea, rendimiento comercial, las tres acciones (Responder, Resolver, Avisar), tasas de devolución y cancelación, Shopify contra Dropi, flujo logístico y el mapa de Colombia (grande, con puntos azules más grandes para las ciudades que operan y rojos más pequeños para las que tienen problemas). Todo lo demás que tenía el Dashboard (indicadores completos, estado de pedidos, alertas, automatizaciones, actividad reciente) pasó a la página nueva **Operación** (`/operacion`). Menú del celular: Inicio, Operación, Pedidos, Mensajes y Más. Solo cambia la organización y el diseño: no se tocó ninguna conexión, tabla ni dato.

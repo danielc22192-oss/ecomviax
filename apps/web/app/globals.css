@@ -400,3 +400,31 @@ a.item:hover b { color: var(--acento); }
   .nube-titulo { font-size: 1.3rem; }
   .accion { padding: 11px 12px; gap: 12px; } .accion-ic { width: 38px; height: 38px; }
 }
+
+/* Mapa grande del Dashboard: Colombia luminosa con puntos azules (operando, más grandes) y rojos (problemas, más pequeños) */
+.mapa-brillo path { fill: none; stroke: #5f8cff; stroke-width: 7; opacity: .5; }
+.mapa-trama path { fill: url(#trama); stroke: none; }
+.mapa-paises path { fill: url(#relleno); }
+.mapa-ruta { fill: none; stroke: #9dbaff; stroke-width: 1.2; stroke-opacity: .34; stroke-dasharray: 5 9; stroke-linecap: round; animation: ruta 7s linear infinite; }
+@keyframes ruta { to { stroke-dashoffset: -56; } }
+.punto-ok { filter: drop-shadow(0 0 5px #5f8cff); } .punto-malo { filter: drop-shadow(0 0 4px #ff5470); }
+.onda-azul { stroke: #5f8cff; }
+.mapa-nombre { fill: var(--texto); font-size: 17px; font-weight: 600; paint-order: stroke; stroke: rgba(5,6,7,.9); stroke-width: 4px; letter-spacing: .01em; }
+.mapa-grande { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 8px 28px; align-items: center; justify-items: stretch; background: none; border: 0; padding: 4px 0 0; }
+.mapa-grande svg { width: auto; max-width: 100%; height: clamp(520px, 78vh, 760px); justify-self: center; max-height: none; }
+.mapa-resumen { display: grid; gap: 14px; align-content: center; }
+.mapa-resumen > div:not(figcaption) { display: flex; align-items: baseline; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--borde); }
+.mapa-resumen b { font-size: 2rem; line-height: 1; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 52px; }
+.mapa-resumen .malo b { color: var(--error); }
+.mapa-resumen span { color: var(--suave); font-size: .9rem; }
+.mapa-resumen figcaption { justify-content: flex-start; margin-top: 4px; flex-direction: column; gap: .5rem; align-items: flex-start; }
+.mapa-grande .mapa-nombre { font-size: 15px; }
+@media (max-width: 1000px) { .mapa-grande { grid-template-columns: minmax(0, 1fr); } .mapa-resumen { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; } .mapa-resumen > div:not(figcaption) { flex-direction: column; gap: 4px; } .mapa-resumen figcaption { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; } .mapa-grande svg { height: min(640px, 74vh); } }
+@media (max-width: 760px) { .mapa-resumen b { font-size: 1.5rem; } .mapa-grande svg { height: 520px; } }
+/* Dashboard: bloque de cancelación y devolución, y encabezado más corto (solo la nube y el estado) */
+.kpis-dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.heroe { min-height: min(40vh, 400px); justify-content: flex-start; }
+@media (max-width: 760px) { .heroe { min-height: min(34vh, 300px); } .kpis-dos .kpi-orb:nth-child(n+2) { border-top: 0; } .kpis-dos .kpi-orb:nth-child(even) { border-left: 0; } .kpis-dos .kpi-orb + .kpi-orb::before { display: block; } }
+.acciones-bloque { margin: 16px 0; }
+.dash-sep { margin-top: 16px; }
+.panel-mapa-grande h2 { margin-bottom: 14px; }
