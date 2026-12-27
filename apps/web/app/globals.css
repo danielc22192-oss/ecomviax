@@ -477,3 +477,46 @@ a.item:hover b { color: var(--acento); }
 .por-confirmar .tarjeta > div > .transp { display: flex; }
 .transp img { border-radius: 6px; object-fit: contain; background: #fff; padding: 1px; }
 .transp .transp-oficina { color: var(--acento); font-size: .75rem; padding: .05rem .45rem; border-radius: 99px; background: var(--acento-claro); }
+
+/* ───────── Refinamiento visual · Sección 1: base (tipografía, botones, campos, entrada) ───────── */
+:root {
+  --sombra-1: 0 1px 0 rgba(255,255,255,.06) inset, 0 8px 24px -12px rgba(0,0,0,.7);
+  --sombra-boton: 0 1px 0 rgba(255,255,255,.22) inset, 0 6px 18px -8px rgba(47,85,200,.8);
+  --ease-sale: cubic-bezier(.23,1,.32,1);
+}
+html { text-rendering: optimizeLegibility; -webkit-text-size-adjust: 100%; }
+body { font-feature-settings: "cv11", "ss01"; }
+h1, h2, h3, .nube-titulo { text-wrap: balance; }
+p { text-wrap: pretty; }
+h1 { font-weight: 600; letter-spacing: -.032em; }
+::selection { background: rgba(95,140,255,.35); color: #fff; }
+a { transition: color .18s ease, opacity .18s ease; }
+a:hover { color: #c3d4ff; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; box-shadow: 0 0 0 5px rgba(157,186,255,.16); }
+
+/* Botones: relieve sutil, respuesta al toque, solo propiedades concretas */
+button, .boton {
+  box-shadow: var(--sombra-boton);
+  transition: background-color .18s ease, box-shadow .18s ease, scale .16s var(--ease-sale), opacity .18s ease, color .18s ease;
+}
+button:active:not(:disabled), .boton:active { scale: .97; }
+button.secundario, button.peligro, .boton.gris, .boton.rojo, .envio[open] summary { box-shadow: none; }
+@media (hover: hover) {
+  button:hover, .boton:hover { box-shadow: 0 1px 0 rgba(255,255,255,.28) inset, 0 10px 24px -8px rgba(58,100,224,.85); }
+  button.secundario:hover, button.peligro:hover, .boton.gris:hover, .boton.rojo:hover { box-shadow: none; }
+}
+
+/* Campos: transición suave del borde y del resplandor al enfocar */
+input, select, textarea { transition: border-color .18s ease, box-shadow .2s ease, background-color .18s ease; }
+input:hover:not(:focus), select:hover:not(:focus) { border-color: rgba(255,255,255,.28); }
+input:focus, select:focus, textarea:focus { background: rgba(8,9,12,.9); }
+@media (max-width: 760px) { input, select, textarea { font-size: 16px; } }
+
+/* Inicio de sesión y registro: tarjeta con luz y entrada progresiva */
+.centrado { box-shadow: 0 40px 80px -40px rgba(0,0,0,.85), 0 0 80px -30px rgba(95,140,255,.35); animation: entra-tarjeta .7s var(--ease-sale) both; }
+.centrado h1 { letter-spacing: -.03em; }
+.centrado .formulario { gap: 1.1rem; }
+.centrado > * { animation: entra-tarjeta .7s var(--ease-sale) both; }
+.centrado > :nth-child(2) { animation-delay: .06s; } .centrado > :nth-child(3) { animation-delay: .12s; }
+.centrado > :nth-child(4) { animation-delay: .18s; } .centrado > :nth-child(5) { animation-delay: .24s; } .centrado > :nth-child(6) { animation-delay: .3s; }
+@keyframes entra-tarjeta { from { opacity: 0; translate: 0 12px; } }
