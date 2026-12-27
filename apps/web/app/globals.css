@@ -647,3 +647,7 @@ td.num, th.num { white-space: nowrap; }
 .pedido-huella strong, .pedido-huella .suave { display: block; }
 .celda-huella { display: flex; align-items: center; gap: .65rem; }
 .celda-huella .huella { width: 36px; height: 36px; }
+
+/* Inicio: vendido en Shopify y en Dropi, lado a lado */
+.cifras-vendido { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px 28px; }
+.cifras-vendido .cifra-g { flex-direction: column; align-items: flex-start; gap: 2px; }
