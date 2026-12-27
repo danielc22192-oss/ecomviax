@@ -27,7 +27,7 @@ const TAREAS: [Tarea, string, string, string][] = [
 
 const ESTADOS = [
   ["entregado", "Entregados", "#4ade9b"],
-  ["cancelado", "Cancelados", "#8893a6"],
+  ["cancelado", "Cancelados", "#a9b8d0"],
   ["devuelto", "Devueltos", "#ff5470"],
 ] as const;
 
@@ -106,7 +106,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         <section id="periodo" className="linea-periodo" aria-label="Periodo de las cifras"><Periodo p={p} ruta="/" ancla="#periodo" /></section>
         <div className="numeros">
           <section className="cuadro"><span className="suave">Ventas {cuando}</span><b>{pesos(ventas(pedidos))}</b>
-            <Grafica id="g-ventas" color="#2f7bff" texto="Ventas por día" datos={serie(pedidos, (x) => ventas([x]))} /></section>
+            <Grafica id="g-ventas" color="#e8c170" texto="Ventas por día" datos={serie(pedidos, (x) => ventas([x]))} /></section>
           <section className="cuadro"><span className="suave">Pedidos</span><b>{pedidos.length}</b>
             <Grafica id="g-pedidos" color="#8fb6ff" texto="Pedidos por día" datos={serie(pedidos, () => 1)} /></section>
           {estados.map((e) => (
