@@ -7,6 +7,7 @@ import { AvisoDatos } from "../_componentes/AvisoDatos";
 import { CuadroShopify } from "../_componentes/CuadroShopify";
 import { datosAtender } from "../_componentes/datosAtender";
 import { Grafica } from "../_componentes/Grafica";
+import { casosPorCiudad } from "../_componentes/casosPorCiudad";
 import { MapaOperacion, type PuntoMapa } from "../_componentes/MapaOperacion";
 import { Menu } from "../_componentes/Menu";
 import { datosLucidbot, todas } from "../_componentes/PanelLucidbot";
@@ -67,7 +68,7 @@ export default async function Operacion({ searchParams }: { searchParams: Promis
     return <div className="app"><Menu activo="operacion" /><main className="contenido"><div className="cabecera"><h1>Operación</h1></div><CrearEmpresa error={Boolean(error)} /></main></div>;
   }
   const hoy = diaBogota(new Date().toISOString());
-  const [{ data: conexion }, pedidos, atender, lucid, deHoy, enReparto, { data: autos }, { data: reglas }, { data: alertas }, { data: recientes }] = await Promise.all([
+  const [{ data: conexion }, pedidos, atender, lucid, deHoy, enReparto, { data: autos }, { data: reglas }, { data: alertas }, { data: recientes }, casosCiudad] = await Promise.all([
     supabase.from("conexiones").select("modo").eq("proveedor", "dropi").maybeSingle(),
     todas<Pedido>((a, b) => supabase.from("pedidos").select("estado, total, creado_externo, cliente_ciudad, transportadora")
       .gte("creado_externo", `${p.desde}T00:00:00-05:00`).lt("creado_externo", `${p.limiteSup}T00:00:00-05:00`).order("creado_externo").order("id").range(a, b)),
@@ -78,6 +79,7 @@ export default async function Operacion({ searchParams }: { searchParams: Promis
     supabase.from("reglas").select("id, nombre, activa, horas").order("creada_en"),
     supabase.from("alertas").select("id, mensaje, severidad, creada_en").eq("estado", "abierta").order("creada_en", { ascending: false }).limit(3),
     supabase.from("pedidos").select("id, id_externo, estado, cliente_ciudad, transportadora, actualizado_externo").order("actualizado_externo", { ascending: false, nullsFirst: false }).limit(6),
+    casosPorCiudad(),
   ]);
 
   const total = pedidos.length;
@@ -101,8 +103,9 @@ export default async function Operacion({ searchParams }: { searchParams: Promis
   const ciudades = new Map<string, PuntoMapa>();
   for (const x of pedidos) {
     if (!x.cliente_ciudad) continue;
-    const c = ciudades.get(x.cliente_ciudad) ?? { ciudad: x.cliente_ciudad, total: 0, problemas: 0 };
-    c.total++; if (x.estado === "novedad" || x.estado === "devuelto") c.problemas++;
+    const c = ciudades.get(x.cliente_ciudad) ?? { ciudad: x.cliente_ciudad, total: 0, problemas: 0, entregados: 0, casos: 0 };
+    c.total++; if (x.estado === "entregado") c.entregados = (c.entregados ?? 0) + 1; if (x.estado === "novedad" || x.estado === "devuelto") c.problemas++;
+    c.casos = casosCiudad.get(x.cliente_ciudad) ?? 0;
     ciudades.set(x.cliente_ciudad, c);
   }
   const avisos = [

@@ -657,3 +657,14 @@ td.num, th.num { white-space: nowrap; }
 .motivos label { display: inline-flex; align-items: center; gap: .35rem; }
 .mensaje-cas { margin: .5rem 0; padding: .6rem .8rem; border-radius: 12px; background: rgba(95, 140, 255, .08); }
 .mensaje-cas .secundario { margin: .25rem .4rem 0 0; }
+
+/* Mapa vivo: estrellas por entrega, grietas por caso abierto y cometas sobre las rutas. */
+.mapa-estrella { fill: #fff; filter: drop-shadow(0 0 5px #9dbaff) drop-shadow(0 0 10px #5f8cff); transform-box: fill-box; transform-origin: center; animation: estrella 3.2s ease-in-out infinite; }
+@keyframes estrella { 0%, 100% { transform: scale(.7) rotate(0); opacity: .55; } 50% { transform: scale(1.15) rotate(20deg); opacity: 1; } }
+.mapa-grieta { fill: none; stroke: #ff5470; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px #ff5470); animation: grieta 1.8s ease-in-out infinite; }
+@keyframes grieta { 0%, 100% { opacity: .45; stroke-width: 1.6; } 50% { opacity: 1; stroke-width: 2.8; } }
+.mapa-cometa { fill: #fff; filter: drop-shadow(0 0 4px #9dbaff) drop-shadow(0 0 8px #5f8cff); offset-rotate: 0deg; animation: cometa 10s linear infinite; }
+@keyframes cometa { from { offset-distance: 0%; opacity: 0; } 10% { opacity: 1; } 90% { opacity: 1; } to { offset-distance: 100%; opacity: 0; } }
+.estrella-l { background: #fff; box-shadow: 0 0 6px #9dbaff; clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%); }
+.grieta-l { background: #ff5470; clip-path: polygon(40% 0, 60% 30%, 45% 45%, 70% 75%, 55% 100%, 30% 70%, 45% 50%, 25% 25%); }
+.quieto .mapa-cometa { display: none; }

@@ -1,6 +1,6 @@
 import { CIUDADES, DEPARTAMENTOS, MAPA_ALTO, MAPA_ANCHO } from "@/lib/colombia";
 
-export type PuntoMapa = { ciudad: string; total: number; problemas: number };
+export type PuntoMapa = { ciudad: string; total: number; problemas: number; entregados?: number; casos?: number };
 
 const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 const ORIGEN = CIUDADES["bogota"]!;
@@ -30,14 +30,19 @@ export function MapaOperacion({ puntos, grande = false }: { puntos: PuntoMapa[];
       <g className="mapa-trama">{DEPARTAMENTOS.map((d, i) => <path key={i} d={d} />)}</g>
       {buenos.map((p, i) => <path key={`r${p.ciudad}`} className="mapa-ruta" d={arco(p.xy[0], p.xy[1])} style={{ animationDelay: `${(i % 6) * -1.1}s` }} />)}
       {malos.map((p, i) => <line key={`l${p.ciudad}`} className="mapa-linea" x1={ORIGEN[0]} y1={ORIGEN[1]} x2={p.xy[0]} y2={p.xy[1]} pathLength={1} style={{ animationDelay: `${i * 1.3}s` }} />)}
+      {buenos.sort((a, b) => b.total - a.total).slice(0, 12).map((p, i) => (
+        <circle key={`c${p.ciudad}`} r="2.6" className="mapa-cometa" style={{ offsetPath: `path("${arco(p.xy[0], p.xy[1])}")`, animationDuration: `${9 + (i % 5) * 1.7}s`, animationDelay: `${i * -1.3}s` }} />
+      ))}
       {ubicados.map((p) => {
         const azul = p.problemas === 0, r = azul ? Math.min(13, 6.5 + Math.sqrt(p.total) * 1.1) : 4;
         return (
           <g key={p.ciudad} transform={`translate(${p.xy[0]} ${p.xy[1]})`}>
             {azul ? (<><circle r={r * 3.4} fill="url(#halo-azul)" className="mapa-halo" /><circle r={r} className="punto-ok" /><circle r={r} className="onda onda-azul" /></>)
               : (<><circle r="26" fill="url(#halo)" className="mapa-halo" /><circle r={r} className="punto-malo" /><circle r={r} className="onda" /></>)}
+            {(p.entregados ?? 0) > 0 && <path className="mapa-estrella" d="M10 -16 L12 -10 L18 -8 L12 -6 L10 0 L8 -6 L2 -8 L8 -10Z" style={{ animationDelay: `${(p.ciudad.length % 5) * -0.7}s` }} />}
+            {(p.casos ?? 0) > 0 && <path className="mapa-grieta" d="M-3 -11 L1 -5 L-2 -2 L3 4 L0 8 L4 13" />}
             {nombres.has(p.ciudad) && <text x={r + 8} y="5" className="mapa-nombre">{p.ciudad}</text>}
-            <title>{`${p.ciudad}: ${p.total} pedidos${p.problemas ? `, ${p.problemas} con problemas` : ""}`}</title>
+            <title>{`${p.ciudad}: ${p.total} pedidos${p.entregados ? `, ${p.entregados} entregados` : ""}${p.problemas ? `, ${p.problemas} con problemas` : ""}${p.casos ? `, ${p.casos} caso(s) abierto(s)` : ""}`}</title>
           </g>
         );
       })}
@@ -47,6 +52,8 @@ export function MapaOperacion({ puntos, grande = false }: { puntos: PuntoMapa[];
     <figcaption>
       <span className="leyenda"><i className="punto-ok-l" /> Operando</span>
       <span className="leyenda"><i className="punto-malo-l" /> Problemas de entrega</span>
+      <span className="leyenda"><i className="estrella-l" /> Entregas</span>
+      <span className="leyenda"><i className="grieta-l" /> Caso abierto</span>
       {sinUbicar > 0 && <span className="suave"> · {sinUbicar} ciudad(es) sin ubicar</span>}
     </figcaption>
   );
