@@ -35,6 +35,20 @@ test("lector de Shopify: token por client credentials y paginación", async () =
   const lista = await listarPedidosShopify(cfg, await obtenerTokenShopify(cfg));
   assert.deepEqual(lista.map((p) => [p.idExterno, p.numero, p.total]), [["1", "#1", 125910], ["2", "#2", 125910]]);
   assert.equal(llamadas.length, 3);
+  assert.deepEqual(lista.map((p) => p.oficina.oficina), [false, false]);
+});
+
+test("Shopify: detecta 'reclamar en oficina' en la dirección o la nota", async () => {
+  const f = (async (url: string) => {
+    if (url.endsWith("/oauth/access_token")) return Response.json({ access_token: "tok" });
+    const nodo = (id: number, address1: string, note: string | null) => ({ id: `gid://shopify/Order/${id}`, name: `#${id}`, createdAt: "2026-12-20T10:00:00Z", cancelledAt: null,
+      displayFinancialStatus: "PENDING", totalPriceSet: { shopMoney: { amount: "1.0", currencyCode: "COP" } }, note, shippingAddress: { name: "Ana", phone: "3000000001", address1, address2: "" } });
+    return Response.json({ data: { orders: { nodes: [nodo(1, "Calle 1 reclamar en oficina Coordinadora", null), nodo(2, "Calle 2", "recoger en oficina de Interrapidisimo"), nodo(3, "Calle 3", null)],
+      pageInfo: { hasNextPage: false, endCursor: null } } } });
+  }) as unknown as typeof fetch;
+  const cfg = { dominio: "t.myshopify.com", clientId: "id", clientSecret: "s", fetch: f };
+  const lista = await listarPedidosShopify(cfg, await obtenerTokenShopify(cfg));
+  assert.deepEqual(lista.map((p) => [p.oficina.oficina, p.oficina.transportadora]), [[true, "COORDINADORA"], [true, "INTERRAPIDISIMO"], [false, null]]);
 });
 
 test("Shopify: guarda huellas, cruza con Dropi y es idempotente", { skip: omitir }, async (t) => {
@@ -48,7 +62,7 @@ test("Shopify: guarda huellas, cruza con Dropi y es idempotente", { skip: omitir
     `insert into public.pedidos (company_id, proveedor, id_externo, simulado, estado, estado_externo, total, creado_externo, actualizado_externo, telefono_hash)
      values ($1,'dropi',$2,false,'pendiente','PENDIENTE',$3,$4,$4,$5)`, [cia, id, total, cuando, huella(tel)]);
   const sh = (id: string, tel: string, total: number, cuando: string, cancelado = false): PedidoShopify => ({
-    idExterno: id, numero: `#${id}`, creadoEn: cuando, cancelado, estadoPago: "PENDING", total, moneda: "COP", clienteNombre: "Ana", clienteTelefono: tel });
+    idExterno: id, numero: `#${id}`, creadoEn: cuando, cancelado, estadoPago: "PENDING", total, moneda: "COP", clienteNombre: "Ana", clienteTelefono: tel, oficina: { oficina: false, transportadora: null } });
 
   try {
     await t.test("cruza por teléfono+total+fecha; los demás faltan; cancelados no cuentan", async () => {
