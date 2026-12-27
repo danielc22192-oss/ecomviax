@@ -1,11 +1,11 @@
 // Lectura REAL de pedidos desde el servidor MCP oficial de Dropi (https://mcp.dropi.co/mcp). Solo LECTURA:
-// las únicas herramientas permitidas son `list_orders` y `get_customer_fingerprint_profile` (huella del comprador, también de lectura); `create_order` y cualquier otra escritura quedan bloqueadas aquí.
+// las únicas herramientas permitidas son `list_orders`, `get_customer_fingerprint_profile` (huella del comprador) y `get_order` (dirección del pedido); las tres de lectura; `create_order` y cualquier otra escritura quedan bloqueadas aquí.
 // La forma de la respuesta se tomó de una llamada real de lectura (columnas order_id, status, customer_name, city, total, ...).
 import { parsearHuella } from "./huella.ts";
 import type { PedidoExterno, ProveedorPedidos } from "./pedidos.ts";
 
 export const DROPI_MCP_URL = "https://mcp.dropi.co/mcp";
-const HERRAMIENTAS_PERMITIDAS: ReadonlySet<string> = new Set(["list_orders", "get_customer_fingerprint_profile"]);
+const HERRAMIENTAS_PERMITIDAS: ReadonlySet<string> = new Set(["list_orders", "get_customer_fingerprint_profile", "get_order"]);
 
 export type Llamar = (herramienta: string, argumentos: Record<string, unknown>) => Promise<string>;
 
@@ -80,6 +80,12 @@ export function parsearTabla(texto: string): Record<string, string>[] {
   return filas;
 }
 
+/** Saca `address` del bloque `customer` de la respuesta de `get_order` (texto `clave: valor` indentado). */
+export function parsearDireccion(texto: string): string | null {
+  const m = /^\s+address:\s*(.*?)\s*$/m.exec(texto);
+  return m && m[1] ? valor(m[1]) : null;
+}
+
 interface Opciones { url?: string; token: string; fetch?: typeof fetch }
 
 /** Cliente mínimo del protocolo MCP sobre HTTP (initialize → tools/call). Acepta respuesta JSON o text/event-stream. */
@@ -143,6 +149,10 @@ export function crearProveedorDropiMcp(o: { llamar: Llamar; ahora?: () => Date; 
   return {
     nombre: "dropi",
     modo: "real",
+    async direccionDe(idExterno) {
+      if (!/^\d{1,20}$/.test(idExterno)) return null;
+      return parsearDireccion(await o.llamar("get_order", { id: idExterno }));
+    },
     async huellaDe(telefono) {
       const digitos = telefono.replace(/\D/g, "");
       if (digitos.length < 7 || digitos.length > 15) return null;

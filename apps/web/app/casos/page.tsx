@@ -26,7 +26,7 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
   if (vista === "confirmacion") {
     const supabase = await crearClienteServidor();
     const { data: porConfirmar } = await supabase.from("pedidos")
-      .select("id, id_externo, cliente_nombre, cliente_ciudad, huella_entrega, huella_devolucion")
+      .select("id, id_externo, cliente_nombre, cliente_ciudad, reclamar_oficina, oficina_transportadora, huella_entrega, huella_devolucion")
       .eq("estado", "pendiente").order("creado_externo", { ascending: false }).limit(100);
     // Historial para recomendar transportadora (Supabase entrega máx. 1.000 filas por consulta: se pide por páginas).
     const historial: PedidoFinalizado[] = [];
@@ -48,7 +48,7 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
                 <article key={p.id} className="tarjeta">
                   <Huella entrega={p.huella_entrega} devolucion={p.huella_devolucion} />
                   <div><strong>{p.cliente_nombre}</strong><span className="suave">{p.id_externo} · {p.cliente_ciudad ?? "—"}</span>
-                    {(() => { const r = recomendarTransportadora(historial, p.cliente_ciudad); return r ? <Transportadora nombre={r.transportadora} porcentaje={r.porcentaje} pedidos={r.pedidos} origen={r.origen} /> : null; })()}
+                    {(() => { if (p.reclamar_oficina && p.oficina_transportadora) return <Transportadora nombre={p.oficina_transportadora} oficina />; const r = recomendarTransportadora(historial, p.cliente_ciudad); return r ? <Transportadora nombre={r.transportadora} porcentaje={r.porcentaje} pedidos={r.pedidos} origen={r.origen} /> : null; })()}
                   </div>
                 </article>
               ))}

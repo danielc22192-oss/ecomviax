@@ -37,6 +37,8 @@ export interface ProveedorPedidos {
   readonly modo: "simulado" | "real";
   listarPedidos(opciones: { desde?: string; limite?: number }): Promise<PedidoExterno[]>;
   /** Opcional, solo lectura: huella del comprador según el proveedor (null = no encontrada). */
+  /** Opcional, solo lectura: dirección del pedido (texto), para detectar "reclamar en oficina". No se guarda. */
+  direccionDe?(idExterno: string): Promise<string | null>;
   huellaDe?(telefono: string): Promise<import("./huella.ts").HuellaCliente | null>;
 }
 
