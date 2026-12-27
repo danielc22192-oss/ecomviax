@@ -12,6 +12,7 @@ import { MapaOperacion, type PuntoMapa } from "./_componentes/MapaOperacion";
 import { Menu } from "./_componentes/Menu";
 import { datosLucidbot, todas } from "./_componentes/PanelLucidbot";
 import { Nube } from "./_componentes/Nube";
+import { SaludoVoz } from "./_componentes/SaludoVoz";
 import { Periodo } from "./_componentes/Periodo";
 import { crearEmpresa } from "./empresa-actions";
 
@@ -65,14 +66,16 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   if (!membresias?.length) {
     return <div className="app"><Menu activo="inicio" /><main className="contenido"><div className="cabecera"><h1>Inicio</h1></div><CrearEmpresa error={Boolean(error)} /></main></div>;
   }
-  const [{ data: conexion }, pedidos, atender, lucid] = await Promise.all([
+  const desdeS = `${p.desde}T00:00:00-05:00`, hastaS = `${p.limiteSup}T00:00:00-05:00`;
+  const [{ data: conexion }, pedidos, atender, lucid, shopify] = await Promise.all([
     supabase.from("conexiones").select("modo").eq("proveedor", "dropi").maybeSingle(),
     todas<Pedido>((a, b) => supabase.from("pedidos").select("estado, total, creado_externo, cliente_ciudad, transportadora")
       .gte("creado_externo", `${p.desde}T00:00:00-05:00`).lt("creado_externo", `${p.limiteSup}T00:00:00-05:00`).order("creado_externo").order("id").range(a, b)),
     datosAtender(), datosLucidbot(p.desde, p.limiteSup),
+    // Antes esperaba en fila a las demás consultas; ahora corre al mismo tiempo.
+    todas<{ total: string }>((a, b) => supabase.from("pedidos_shopify").select("total")
+      .gte("creado_externo", desdeS).lt("creado_externo", hastaS).eq("cancelado", false).order("id").range(a, b)),
   ]);
-  const shopify = await todas<{ total: string }>((a, b) => supabase.from("pedidos_shopify").select("total")
-    .gte("creado_externo", `${p.desde}T00:00:00-05:00`).lt("creado_externo", `${p.limiteSup}T00:00:00-05:00`).eq("cancelado", false).order("id").range(a, b));
   const vendidoShopify = shopify.reduce((a, x) => a + (Number(x.total) || 0), 0);
   // Vendido en Dropi = todo lo subido menos lo cancelado (los devueltos sí cuentan como vendidos).
   const vendidoDropi = pedidos.reduce((a, x) => (x.estado === "cancelado" ? a : a + (Number(x.total) || 0)), 0);
@@ -88,6 +91,9 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const pendientes = TAREAS.filter(([k]) => atender[k].length > 0);
   const principal = pendientes[0]?.[0];
   const titulo = pendientes.length === 0 ? "Todo está al día." : pendientes.length === 1 ? "Hoy hay 1 cosa que requiere tu atención." : `Hoy hay ${pendientes.length} cosas que requieren tu atención.`;
+
+  const cosas = pendientes.map(([k, , texto]) => `${atender[k].length} ${texto.toLowerCase()}`);
+  const textoVoz = `${saludo()}${nombre ? `, ${nombre}` : ""}. ${pendientes.length === 0 ? "Todo está al día." : `Tienes ${cosas.join(", ")}.`}`;
 
   const trans = new Map<string, { n: number; ok: number }>();
   for (const x of pedidos) { if (!x.transportadora) continue; const t = trans.get(x.transportadora) ?? { n: 0, ok: 0 }; t.n++; if (x.estado === "entregado") t.ok++; trans.set(x.transportadora, t); }
@@ -114,6 +120,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             <Nube saludo={`${saludo()}${nombre ? `, ${nombre}` : ""}`} titulo={titulo}>
               <p className="nube-detalle">{total ? `En el periodo llevas ${total} pedidos: ${entregados} entregados, ${devueltos} devueltos y ${cancelados} cancelados.` : "Aún no hay pedidos en este periodo."}</p>
             </Nube>
+            <SaludoVoz texto={textoVoz} />
             <span className="estado"><span className="pulso" />{lucid.vinculo?.ultima_sincronizacion ? `En línea · LucidBot leído ${hace(lucid.vinculo.ultima_sincronizacion)}` : "Operación en línea"}</span>
             {conexion?.modo !== "real" && <AvisoDatos modo={conexion?.modo} />}
           </div>
