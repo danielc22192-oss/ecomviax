@@ -93,7 +93,8 @@ export async function sincronizarPedidos(pool: Pool, empresa: string, proveedor:
           [empresa, proveedor.nombre, p.idExterno, hc?.entrega ?? null, hc?.devolucion ?? null]);
         const of = oficinas.get(p.idExterno);
         if (of) await c.query(
-          `update public.pedidos set reclamar_oficina = $4, oficina_transportadora = $5, oficina_revisada_en = now()
+          `update public.pedidos set reclamar_oficina = ($4 or coalesce(reclamar_oficina, false)),
+               oficina_transportadora = coalesce($5, oficina_transportadora), oficina_revisada_en = now()
            where company_id = $1 and proveedor = $2 and id_externo = $3`,
           [empresa, proveedor.nombre, p.idExterno, of.oficina, of.transportadora]);
         if (!fila) continue; // sin cambios: no se toca el historial (así no crece con cada lectura)

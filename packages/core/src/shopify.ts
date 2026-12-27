@@ -1,3 +1,5 @@
+import { detectarOficina, type PedidoOficina } from "./oficina.ts";
+
 // Shopify: solo LECTURA de pedidos (Admin GraphQL, alcance read_orders). Sin escrituras hacia Shopify.
 export interface PedidoShopify {
   idExterno: string;        // número del id global de Shopify
@@ -9,6 +11,7 @@ export interface PedidoShopify {
   moneda: string;
   clienteNombre: string;
   clienteTelefono: string;  // solo en memoria: el worker guarda únicamente su huella
+  oficina: PedidoOficina;   // ¿pidió reclamar en oficina? Se calcula con la dirección y la nota; el texto no se guarda
 }
 
 export interface ClienteShopify { dominio: string; clientId: string; clientSecret: string; fetch?: typeof fetch }
@@ -25,7 +28,7 @@ const CONSULTA = `query($q:String!,$after:String){
   orders(first:100, after:$after, query:$q, sortKey:CREATED_AT){
     nodes{ id name createdAt cancelledAt displayFinancialStatus
       totalPriceSet{ shopMoney{ amount currencyCode } }
-      phone shippingAddress{ name phone } }
+      phone note shippingAddress{ name phone address1 address2 } }
     pageInfo{ hasNextPage endCursor }
   }
 }`;
@@ -65,6 +68,7 @@ export async function listarPedidosShopify(c: ClienteShopify, token: string, dia
         total: Number(m?.amount) || 0, moneda: m?.currencyCode ?? "COP",
         clienteNombre: n.shippingAddress?.name ?? "",
         clienteTelefono: n.shippingAddress?.phone ?? n.phone ?? "",
+        oficina: detectarOficina([n.shippingAddress?.address1, n.shippingAddress?.address2, n.note].filter(Boolean).join(" ")),
       });
     }
     if (!j.data.orders.pageInfo.hasNextPage) return lista;
