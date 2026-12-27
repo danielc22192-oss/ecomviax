@@ -476,3 +476,4 @@ a.item:hover b { color: var(--acento); }
 .transp b { color: var(--ok); font-variant-numeric: tabular-nums; }
 .por-confirmar .tarjeta > div > .transp { display: flex; }
 .transp img { border-radius: 6px; object-fit: contain; background: #fff; padding: 1px; }
+.transp .transp-oficina { color: var(--acento); font-size: .75rem; padding: .05rem .45rem; border-radius: 99px; background: var(--acento-claro); }

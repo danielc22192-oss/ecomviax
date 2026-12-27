@@ -1,5 +1,5 @@
 // Sincronización de pedidos (solo LECTURA del proveedor): simulado o real (Dropi por MCP, con el permiso OAuth de solo lectura).
-import { ESTADOS_FINALES, crearClienteMcp, crearProveedorDropiMcp, crearProveedorSimulado, normalizarEstado, type HuellaCliente, type PedidoExterno, type ProveedorPedidos } from "@ecomviax/core";
+import { ESTADOS_FINALES, detectarOficina, crearClienteMcp, crearProveedorDropiMcp, crearProveedorSimulado, normalizarEstado, type HuellaCliente, type PedidoExterno, type PedidoOficina, type ProveedorPedidos } from "@ecomviax/core";
 import { conEmpresa, type Pool } from "./db.js";
 import type { Manejador, Trabajo } from "./handlers.js";
 import { huella } from "./shopify.js";
@@ -30,6 +30,24 @@ async function consultarHuellas(pool: Pool, empresa: string, proveedor: Proveedo
   return mapa;
 }
 
+const MAX_OFICINAS_POR_LECTURA = 40;
+
+/** Para pedidos pendientes de confirmar: lee la dirección (solo lectura) y detecta "reclamar en oficina". El texto no se guarda.
+ *  Mapa idExterno → resultado. Un fallo de Dropi nunca rompe la sincronización. */
+async function consultarOficinas(pool: Pool, empresa: string, proveedor: ProveedorPedidos, pedidos: PedidoExterno[]): Promise<Map<string, PedidoOficina>> {
+  const mapa = new Map<string, PedidoOficina>();
+  if (!proveedor.direccionDe) return mapa;
+  const pendientes = pedidos.filter((p) => normalizarEstado(p.estadoExterno, p.transportadora) === "pendiente");
+  if (!pendientes.length) return mapa;
+  const recientes = await conEmpresa(pool, empresa, async (c) => new Set((await c.query<{ id_externo: string }>(
+    "select id_externo from public.pedidos where proveedor = $1 and id_externo = any($2) and oficina_revisada_en > now() - ($3 || ' milliseconds')::interval",
+    [proveedor.nombre, pendientes.map((p) => p.idExterno), String(HUELLA_VIGENTE_MS)])).rows.map((r) => r.id_externo)));
+  for (const p of pendientes.filter((x) => !recientes.has(x.idExterno)).slice(0, MAX_OFICINAS_POR_LECTURA)) {
+    try { mapa.set(p.idExterno, detectarOficina(await proveedor.direccionDe(p.idExterno))); } catch { /* se reintenta en la próxima lectura */ }
+  }
+  return mapa;
+}
+
 /** Lee del proveedor y guarda pedidos + historial dentro de la empresa fijada. Idempotente: repetirla no duplica nada. */
 export async function sincronizarPedidos(pool: Pool, empresa: string, proveedor: ProveedorPedidos): Promise<ResultadoSync> {
   const sincId = await conEmpresa(pool, empresa, async (c) => {
@@ -44,6 +62,7 @@ export async function sincronizarPedidos(pool: Pool, empresa: string, proveedor:
   try {
     const pedidos = await proveedor.listarPedidos({});
     const huellas = await consultarHuellas(pool, empresa, proveedor, pedidos);
+    const oficinas = await consultarOficinas(pool, empresa, proveedor, pedidos);
     return await conEmpresa(pool, empresa, async (c) => {
       let creados = 0, actualizados = 0;
       for (const p of pedidos) {
@@ -72,6 +91,11 @@ export async function sincronizarPedidos(pool: Pool, empresa: string, proveedor:
           `update public.pedidos set huella_entrega = $4, huella_devolucion = $5, huella_en = now()
            where company_id = $1 and proveedor = $2 and id_externo = $3`,
           [empresa, proveedor.nombre, p.idExterno, hc?.entrega ?? null, hc?.devolucion ?? null]);
+        const of = oficinas.get(p.idExterno);
+        if (of) await c.query(
+          `update public.pedidos set reclamar_oficina = $4, oficina_transportadora = $5, oficina_revisada_en = now()
+           where company_id = $1 and proveedor = $2 and id_externo = $3`,
+          [empresa, proveedor.nombre, p.idExterno, of.oficina, of.transportadora]);
         if (!fila) continue; // sin cambios: no se toca el historial (así no crece con cada lectura)
         const id = fila.id;
         for (const h of p.historial) {

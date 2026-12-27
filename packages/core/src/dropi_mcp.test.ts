@@ -138,3 +138,9 @@ test("proveedor real: lee pedidos de la forma de lista", async () => {
   assert.equal(l[1]!.transportadora, null);
   assert.equal(l[1]!.guia, null);
 });
+
+test("parsearDireccion lee la dirección del bloque customer de get_order", async () => {
+  const { parsearDireccion } = await import("./dropi_mcp.ts");
+  assert.equal(parsearDireccion('order_id: "1"\ncustomer:\n  name: A\n  address: Cra 1 reclamar en oficina Envía\n  city: CALI\n'), "Cra 1 reclamar en oficina Envía");
+  assert.equal(parsearDireccion("customer:\n  address: \n"), null);
+});
