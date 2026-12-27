@@ -2,7 +2,8 @@ import { crearClienteServidor } from "@/lib/supabase/server";
 import Link from "next/link";
 import { Menu } from "../_componentes/Menu";
 import { Huella } from "../_componentes/Huella";
-import { sugerirCaso, type EstadoPedido } from "@ecomviax/core";
+import { Transportadora } from "../_componentes/Transportadora";
+import { recomendarTransportadora, sugerirCaso, type EstadoPedido, type PedidoFinalizado } from "@ecomviax/core";
 import { abrirCaso, anotarCaso, cambiarEstadoCaso, crearCasoSugerido } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -27,6 +28,13 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
     const { data: porConfirmar } = await supabase.from("pedidos")
       .select("id, id_externo, cliente_nombre, cliente_ciudad, huella_entrega, huella_devolucion")
       .eq("estado", "pendiente").order("creado_externo", { ascending: false }).limit(100);
+    // Historial para recomendar transportadora (Supabase entrega máx. 1.000 filas por consulta: se pide por páginas).
+    const historial: PedidoFinalizado[] = [];
+    for (let i = 0; i < 20; i++) {
+      const { data } = await supabase.from("pedidos").select("transportadora, cliente_ciudad, estado").in("estado", ["entregado", "devuelto"]).order("id").range(i * 1000, i * 1000 + 999);
+      historial.push(...(data ?? []).map((x) => ({ transportadora: x.transportadora, ciudad: x.cliente_ciudad, entregado: x.estado === "entregado" })));
+      if ((data?.length ?? 0) < 1000) break;
+    }
     return (
       <div className="app">
         <Menu activo="logistica" />
@@ -39,7 +47,9 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
               {porConfirmar.map((p) => (
                 <article key={p.id} className="tarjeta">
                   <Huella entrega={p.huella_entrega} devolucion={p.huella_devolucion} />
-                  <div><strong>{p.cliente_nombre}</strong><span className="suave">{p.id_externo} · {p.cliente_ciudad ?? "—"}</span></div>
+                  <div><strong>{p.cliente_nombre}</strong><span className="suave">{p.id_externo} · {p.cliente_ciudad ?? "—"}</span>
+                    {(() => { const r = recomendarTransportadora(historial, p.cliente_ciudad); return r ? <Transportadora nombre={r.transportadora} porcentaje={r.porcentaje} pedidos={r.pedidos} origen={r.origen} /> : null; })()}
+                  </div>
                 </article>
               ))}
             </div>
