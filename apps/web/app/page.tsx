@@ -32,8 +32,8 @@ const TAREAS: [Tarea, string, string, string][] = [
 ];
 // Estados de pedido agrupados para la barra y el flujo; el color dice el estado, el texto siempre lo acompaña.
 const GRUPOS = [
-  { t: "Entregados", e: ["entregado"], c: "#8EA9CC" },
-  { t: "En camino", e: ["enviado", "en_transito", "en_reparto"], c: "#4F6A92" },
+  { t: "Entregados", e: ["entregado"], c: "#5F8CFF" },
+  { t: "En camino", e: ["enviado", "en_transito", "en_reparto"], c: "#2F55C8" },
   { t: "Confirmados", e: ["confirmado", "en_preparacion"], c: "#73DFFF" },
   { t: "Pendientes", e: ["pendiente"], c: "#6B768C" },
   { t: "Novedad", e: ["novedad"], c: "#F2B45A" },
@@ -172,7 +172,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         <section className="panel kpis-orb aparece" style={{ ["--i" as string]: 5 }} aria-label="Indicadores operativos">
           {kpis.map((k, i) => (
             <div key={k.t} className="kpi-orb"><span>{k.t}</span><strong>{k.v}</strong><em className={k.malo ? "malo" : undefined}>{k.d}</em>
-              <Grafica id={`k${i}`} color="#8EA9CC" texto={`${k.t} por día`} datos={k.s} /></div>
+              <Grafica id={`k${i}`} color="#5F8CFF" texto={`${k.t} por día`} datos={k.s} /></div>
           ))}
           <div className="kpi-orb"><span>Rendimiento logístico</span>
             <div className="aro-orb">
@@ -199,7 +199,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
           <section className="panel c7" aria-labelledby="h-com">
             <h2 id="h-com">Rendimiento comercial <small>Ventas por día</small></h2>
             <div className="cifra-g"><strong>{pesos(totalVentas)}</strong><span className="suave">{total ? `Ticket promedio ${pesos(Math.round(totalVentas / Math.max(1, total - cancelados)))}` : ""}</span></div>
-            <div className="grafico-orb"><Grafica id="g-ventas" color="#A9C1E0" texto="Ventas por día" datos={serie(pedidos, (x) => ventas([x]))} /></div>
+            <div className="grafico-orb"><Grafica id="g-ventas" color="#9DBAFF" texto="Ventas por día" datos={serie(pedidos, (x) => ventas([x]))} /></div>
             <p className="suave pie-graf">{conLinea ? `Del ${p.desde} al ${p.hasta}, por fecha de compra.` : "Periodo de más de un año: elige uno más corto para ver la línea."}</p>
           </section>
 

@@ -34,14 +34,14 @@ float grano(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.0058371
 void main(){ float asp=res.x/res.y; vec2 q=vec2((vUv.x-.5)*asp,vUv.y-.5);
   vec3 a=texture2D(niebla,q*.50+.5+par*.010+vec2(t*.0011,t*.0005)).rgb, b=texture2D(niebla,q*.31+.21-par*.018-vec2(t*.0007,-t*.0006)).rgb;
   vec2 v=(gl_FragCoord.xy-pl.xy)/pl.z; float cerca=exp(-length(v)*.42), franja=exp(-pow(dot(q-vec2(.25,.05),normalize(vec2(-.45,1.))),2.)*7.);
-  vec3 col=mix(vec3(.035,.047,.066),vec3(.055,.073,.098),smoothstep(-.5,.5,q.y*.6-q.x*.25));
+  vec3 col=mix(vec3(.008,.009,.011),vec3(.018,.019,.022),smoothstep(-.5,.5,q.y*.6-q.x*.25));
   float gas=a.r*b.g, masa=(.25+1.25*cerca)*(.35+.9*franja);
-  col+=vec3(.04,.17,.20)*gas*masa*1.3;
-  col+=vec3(.08,.11,.24)*b.r*a.g*masa*1.4;
-  col+=vec3(.36,.56,.62)*pow(gas,2.)*masa*.8;
-  col+=vec3(.25,.55,.75)*pow(b.r*a.g,3.)*masa*.12;
+  col+=vec3(0.089,0.132,0.240)*gas*masa*1.3;
+  col+=vec3(0.041,0.073,0.173)*b.r*a.g*masa*1.4;
+  col+=vec3(0.259,0.306,0.420)*pow(gas,2.)*masa*.8;
+  col+=vec3(0.369,0.438,0.600)*pow(b.r*a.g,3.)*masa*.12;
   col*=1.-.80*smoothstep(.25,.9,a.b*.6+b.b*.5);
-  col=mix(col,vec3(.035,.047,.066),bajo);
+  col=mix(col,vec3(.008,.009,.011),bajo);
   col*=mix(1.,.72,smoothstep(.4,1.15,length(q)));
   gl_FragColor=vec4(col*entrada+(grano(gl_FragCoord.xy)-.5)/200.,1.); }`;
 
@@ -49,14 +49,14 @@ const V_PLANETA = `varying vec3 vN; void main(){ vN=normalize(mat3(modelMatrix)*
 const V_HALO = `varying vec2 p; void main(){ p=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
 const F_HALO = `varying vec2 p; uniform vec3 luz; uniform float entrada;
 void main(){ float f=max(length(p)-1.,0.), lado=smoothstep(-.8,.95,dot(normalize(p+1e-5),normalize(luz.xy)));
-  vec3 c=(vec3(.45,.80,1.)*.35+vec3(.56,.67,.84)*.75)*exp(-f*30.)*lado*.9+vec3(.48,.60,.80)*exp(-f*7.)*(.05+.34*lado)+vec3(.20,.32,.74)*exp(-f*2.6)*(.04+.15*lado);
+  vec3 c=(vec3(0.616,0.729,1.000)*.35+vec3(0.554,0.656,0.900)*.75)*exp(-f*30.)*lado*.9+vec3(0.317,0.467,0.850)*exp(-f*7.)*(.05+.34*lado)+vec3(0.166,0.300,0.706)*exp(-f*2.6)*(.04+.15*lado);
   gl_FragColor=vec4(c*smoothstep(1.55,.7,f)*entrada,1.); }`;
 const V_ORBITA = `varying float ang; varying float z; void main(){ ang=uv.x*6.2831853; vec4 w=modelMatrix*vec4(position,1.); z=normalize(mat3(modelMatrix)*position).z; gl_Position=projectionMatrix*viewMatrix*w; }`;
 const F_ORBITA = `varying float ang; varying float z; uniform float fase,sentido,entrada;
 void main(){ float d=fract((fase-ang)*sentido/6.2831853), estela=exp(-d*8.);
-  vec3 c=mix(vec3(.38,.45,.58)*.42,vec3(.72,.82,.96)*1.2,estela)*mix(.40,1.,smoothstep(-.6,.6,z)); gl_FragColor=vec4(c*entrada,1.); }`;
+  vec3 c=mix(vec3(0.224,0.329,0.600)*.42,vec3(0.616,0.729,1.000)*1.2,estela)*mix(.40,1.,smoothstep(-.6,.6,z)); gl_FragColor=vec4(c*entrada,1.); }`;
 const V_BRILLO = `uniform float tam; void main(){ gl_Position=projectionMatrix*modelViewMatrix*vec4(0.,0.,0.,1.); gl_PointSize=tam; }`;
-const F_BRILLO = `uniform float entrada; void main(){ float d=length(gl_PointCoord-.5)*2.; vec3 c=vec3(1.)*smoothstep(.17,.08,d)+vec3(.55,.70,.92)*exp(-d*4.5)*smoothstep(1.,.5,d); gl_FragColor=vec4(c*entrada,1.); }`;
+const F_BRILLO = `uniform float entrada; void main(){ float d=length(gl_PointCoord-.5)*2.; vec3 c=vec3(1.)*smoothstep(.17,.08,d)+vec3(0.616,0.729,1.000)*exp(-d*4.5)*smoothstep(1.,.5,d); gl_FragColor=vec4(c*entrada,1.); }`;
 const F_LUNA = RUIDO + `varying vec3 vN; uniform vec3 luz,tinte; uniform float entrada;
 void main(){ vec3 n=normalize(vN); float k=.55+.8*fbm(n*4.+tinte*9.); float l=max(dot(n,normalize(luz)),0.); gl_FragColor=vec4(1.-exp(-tinte*k*(l*2.4+.02)),entrada); }`;
 const V_ESTRELLAS = `attribute vec4 e; varying float brillo,tono,destello; uniform vec2 par; uniform float t,dpr;
@@ -79,11 +79,11 @@ void main(){ vec3 n=normalize(mat3(modelMatrix)*position); vec3 s=suelo*n; vec2 
   vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; gl_PointSize=tam*mix(.45,1.15,tierra)*(1.+pulso*1.5); }`;
 const F_PUNTOS = `varying float luz, tierra, frente; uniform float entrada;
 void main(){ if(frente<-.02) discard; float d=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.35,d);
-  vec3 c=mix(vec3(.26,.36,.52)*.32,vec3(.78,.88,1.)*1.15,tierra)*luz*mix(.35,1.,smoothstep(-.02,.5,frente));
+  vec3 c=mix(vec3(0.205,0.302,0.550)*.32,vec3(0.616,0.729,1.000)*1.15,tierra)*luz*mix(.35,1.,smoothstep(-.02,.5,frente));
   gl_FragColor=vec4(c*a*entrada,1.); }`;
 const F_NUCLEO = `varying vec3 vN; uniform float entrada; uniform vec3 luz;
 void main(){ vec3 n=normalize(vN); float f=pow(1.-max(n.z,0.),2.2); float l=smoothstep(-.4,.9,dot(n,normalize(luz)));
-  vec3 c=vec3(.028,.036,.055)+vec3(.30,.42,.62)*f*(.35+.65*l)*.9+vec3(.08,.11,.17)*l*.35; gl_FragColor=vec4(c,entrada); }`;
+  vec3 c=vec3(.010,.011,.013)+vec3(0.261,0.384,0.700)*f*(.35+.65*l)*.9+vec3(0.046,0.083,0.196)*l*.35; gl_FragColor=vec4(c,entrada); }`;
 
 class Elipse extends Curve { constructor(r) { super(); this.r = r; } getPoint(u, v = new Vector3()) { const a = u * Math.PI * 2; return v.set(Math.cos(a) * this.r, 0, Math.sin(a) * this.r); } }
 
