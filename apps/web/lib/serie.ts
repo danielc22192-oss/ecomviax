@@ -27,3 +27,11 @@ export function periodoAnterior(desde: string, hasta: string): { desde: string; 
   const ini = Date.parse(`${desde}T00:00:00Z`), dias = Math.round((Date.parse(`${hasta}T00:00:00Z`) - ini) / DIA) + 1;
   return { desde: new Date(ini - dias * DIA).toISOString().slice(0, 10), limiteSup: desde };
 }
+
+/** Suma `valor` por día entre `desde` y `hasta` (YYYY-MM-DD, inclusive). */
+export function sumaDiaria(items: { fecha: string; valor: number }[], desde: string, hasta: string): number[] {
+  const porDia = new Map<string, number>(), serie: number[] = [];
+  for (const { fecha, valor } of items) { const d = diaBogota(fecha); porDia.set(d, (porDia.get(d) ?? 0) + valor); }
+  for (let t = Date.parse(`${desde}T00:00:00Z`); t <= Date.parse(`${hasta}T00:00:00Z`); t += DIA) serie.push(porDia.get(new Date(t).toISOString().slice(0, 10)) ?? 0);
+  return serie;
+}
