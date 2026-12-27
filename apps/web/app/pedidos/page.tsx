@@ -3,6 +3,7 @@ import { Menu } from "../_componentes/Menu";
 import { conectarSimulado, sincronizarAhora } from "./actions";
 import { proponerMensaje } from "../mensajes/actions";
 import { AvisoDatos } from "../_componentes/AvisoDatos";
+import { Huella } from "../_componentes/Huella";
 
 export const dynamic = "force-dynamic";
 
@@ -38,7 +39,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
   const total = conteos.reduce((a, [, n]) => a + n, 0);
 
   let consulta = supabase.from("pedidos")
-    .select("id, id_externo, estado, estado_externo, transportadora, guia, total, moneda, cliente_nombre, cliente_ciudad, creado_externo, actualizado_externo, pedido_historial(estado_externo, ocurrido_en)")
+    .select("id, id_externo, estado, estado_externo, transportadora, guia, total, moneda, cliente_nombre, cliente_ciudad, huella_entrega, huella_devolucion, creado_externo, actualizado_externo, pedido_historial(estado_externo, ocurrido_en)")
     .order("creado_externo", { ascending: false }).order("id_externo", { ascending: false })
     .range((nPagina - 1) * POR_PAGINA, nPagina * POR_PAGINA - 1);  // más reciente primero, como en Dropi
   if (estado && ESTADOS[estado]) consulta = consulta.eq("estado", estado);
@@ -101,6 +102,11 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
                       <span className="pedido-nombre">{p.cliente_nombre}</span>
                       <span className={`pill pill-${p.estado}`}>{ESTADOS[p.estado] ?? p.estado}</span>
                     </summary>
+                    <div className="pedido-huella">
+                      <Huella entrega={p.huella_entrega} devolucion={p.huella_devolucion} />
+                      <span><strong>Huella del cliente</strong>
+                        <span className="suave">{p.huella_entrega == null || (!p.huella_entrega && !p.huella_devolucion) ? "Dropi aún no tiene datos" : `Entrega ${p.huella_entrega} % · Devolución ${p.huella_devolucion} %`}</span></span>
+                    </div>
                     <dl className="pedido-datos">
                       <div><dt>Transportadora</dt><dd>{p.transportadora ?? "—"}</dd></div>
                       <div><dt>Total</dt><dd>{dinero(Number(p.total), p.moneda)}</dd></div>
@@ -144,7 +150,7 @@ export default async function Pedidos({ searchParams }: { searchParams: Promise<
                           </details>
                         </td>
                         <td><span className={`pill pill-${p.estado}`}>{ESTADOS[p.estado] ?? p.estado}</span></td>
-                        <td>{p.cliente_nombre}<br /><span className="suave">{p.cliente_ciudad}</span></td>
+                        <td><div className="celda-huella"><Huella entrega={p.huella_entrega} devolucion={p.huella_devolucion} /><span>{p.cliente_nombre}<br /><span className="suave">{p.cliente_ciudad}</span></span></div></td>
                         <td>{p.transportadora ?? "—"}</td>
                         <td className="num">{dinero(Number(p.total), p.moneda)}</td>
                         <td>{fecha(p.creado_externo)}</td>
