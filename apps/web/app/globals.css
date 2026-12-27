@@ -458,5 +458,5 @@ a.item:hover b { color: var(--acento); }
 .huella { display: inline-flex; align-items: center; gap: .35rem; font-size: .8rem; color: var(--suave); white-space: nowrap; }
 .huella i { width: .6rem; height: .6rem; border-radius: 50%; background: var(--tenue); }
 .huella-verde i { background: var(--ok); }
-.huella-ambar i { background: #e0a93b; }
+.huella-ambar i { background: var(--ambar); }
 .huella-rojo i { background: var(--error); }
