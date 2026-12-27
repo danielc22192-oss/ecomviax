@@ -475,3 +475,4 @@ a.item:hover b { color: var(--acento); }
 .transp i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--acento-claro); color: var(--acento); font-style: normal; font-weight: 700; font-size: .75rem; }
 .transp b { color: var(--ok); font-variant-numeric: tabular-nums; }
 .por-confirmar .tarjeta > div > .transp { display: flex; }
+.transp img { border-radius: 6px; object-fit: contain; background: #fff; padding: 1px; }
