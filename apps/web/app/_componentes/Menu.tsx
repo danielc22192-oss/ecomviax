@@ -25,9 +25,9 @@ const MAS = "M5 12h.01M12 12h.01M19 12h.01";
 
 function Marca() {
   return (
-    <Link href="/" className="marca" aria-label="ECOMVIA, inicio">
+    <Link href="/" className="marca" aria-label="ECOMVIAX, inicio">
       <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="8" className="marca-planeta" /><ellipse cx="16" cy="16" rx="14.5" ry="5.2" transform="rotate(-24 16 16)" className="marca-orbita" /><circle cx="28.2" cy="11" r="1.6" fill="#fff" /></svg>
-      <span><b>ECOMVIA</b><small>Orbital Intelligence</small></span>
+      <span><b>ECOMVIAX</b><small>Orbital Intelligence</small></span>
     </Link>
   );
 }
