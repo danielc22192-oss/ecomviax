@@ -453,3 +453,10 @@ a.item:hover b { color: var(--acento); }
   .pedido-tarjeta .acciones select { flex: 1; min-width: 0; }
 }
 @media (max-width: 760px) { .buscar-pedidos + .filtros { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding-inline: 0; } .buscar-pedidos + .filtros a { padding: .45rem .85rem; font-size: .86rem; } }
+
+/* Huella del comprador (Dropi): verde, ámbar, rojo o gris sin datos */
+.huella { display: inline-flex; align-items: center; gap: .35rem; font-size: .8rem; color: var(--suave); white-space: nowrap; }
+.huella i { width: .6rem; height: .6rem; border-radius: 50%; background: var(--tenue); }
+.huella-verde i { background: var(--ok); }
+.huella-ambar i { background: #e0a93b; }
+.huella-rojo i { background: var(--error); }

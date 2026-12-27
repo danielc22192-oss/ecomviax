@@ -1,6 +1,7 @@
 import { crearClienteServidor } from "@/lib/supabase/server";
 import Link from "next/link";
 import { Menu } from "../_componentes/Menu";
+import { Huella } from "../_componentes/Huella";
 import { sugerirCaso, type EstadoPedido } from "@ecomviax/core";
 import { abrirCaso, anotarCaso, cambiarEstadoCaso, crearCasoSugerido } from "./actions";
 
@@ -21,6 +22,33 @@ const PROXIMAMENTE: Record<string, string> = {
 export default async function Casos({ searchParams }: { searchParams: Promise<{ error?: string; v?: string }> }) {
   const { error, v } = await searchParams;
   const vista: string = PESTANAS.some(([id]) => id === v) ? v! : "seguimiento";
+  if (vista === "confirmacion") {
+    const supabase = await crearClienteServidor();
+    const { data: porConfirmar } = await supabase.from("pedidos")
+      .select("id, id_externo, cliente_nombre, cliente_ciudad, huella_tipo, huella_riesgo, huella_entrega, huella_devolucion")
+      .eq("estado", "pendiente").order("creado_externo", { ascending: false }).limit(100);
+    return (
+      <div className="app">
+        <Menu activo="logistica" />
+        <main className="contenido">
+          <div className="cabecera"><h1>Logística</h1></div>
+          <nav className="pestanas" aria-label="Secciones de Logística">{PESTANAS.map(([id, t]) => <Link key={id} href={`/casos?v=${id}`} aria-current={vista === id ? "page" : undefined}>{t}</Link>)}</nav>
+          <h2>Pedidos por confirmar <span className="aviso-simulado">{porConfirmar?.length ?? 0}</span></h2>
+          <p className="suave nota-periodo">La huella viene de Dropi y se actualiza cada 10 minutos para los pedidos activos. Verde: entrega 80 % o más. Rojo: devolución 30 % o más. Gris: Dropi aún no tiene datos del comprador.</p>
+          {porConfirmar?.length ? (
+            <div className="sugeridos">
+              {porConfirmar.map((p) => (
+                <article key={p.id} className="tarjeta">
+                  <strong>{p.id_externo}</strong> <span className="suave">· {p.cliente_nombre} · {p.cliente_ciudad ?? "—"}</span>
+                  <p style={{ margin: ".35rem 0 0" }}><Huella entrega={p.huella_entrega} devolucion={p.huella_devolucion} tipo={p.huella_tipo} riesgo={p.huella_riesgo} /></p>
+                </article>
+              ))}
+            </div>
+          ) : <p className="suave">No hay pedidos por confirmar ahora mismo.</p>}
+        </main>
+      </div>
+    );
+  }
   if (vista !== "seguimiento") {
     return (
       <div className="app">

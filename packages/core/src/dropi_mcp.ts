@@ -1,10 +1,11 @@
 // Lectura REAL de pedidos desde el servidor MCP oficial de Dropi (https://mcp.dropi.co/mcp). Solo LECTURA:
-// la única herramienta permitida es `list_orders`; `create_order` y cualquier otra escritura quedan bloqueadas aquí.
+// las únicas herramientas permitidas son `list_orders` y `get_customer_fingerprint_profile` (huella del comprador, también de lectura); `create_order` y cualquier otra escritura quedan bloqueadas aquí.
 // La forma de la respuesta se tomó de una llamada real de lectura (columnas order_id, status, customer_name, city, total, ...).
+import { parsearHuella } from "./huella.ts";
 import type { PedidoExterno, ProveedorPedidos } from "./pedidos.ts";
 
 export const DROPI_MCP_URL = "https://mcp.dropi.co/mcp";
-const HERRAMIENTAS_PERMITIDAS: ReadonlySet<string> = new Set(["list_orders"]);
+const HERRAMIENTAS_PERMITIDAS: ReadonlySet<string> = new Set(["list_orders", "get_customer_fingerprint_profile"]);
 
 export type Llamar = (herramienta: string, argumentos: Record<string, unknown>) => Promise<string>;
 
@@ -142,6 +143,11 @@ export function crearProveedorDropiMcp(o: { llamar: Llamar; ahora?: () => Date; 
   return {
     nombre: "dropi",
     modo: "real",
+    async huellaDe(telefono) {
+      const digitos = telefono.replace(/\D/g, "");
+      if (digitos.length < 7 || digitos.length > 15) return null;
+      return parsearHuella(await o.llamar("get_customer_fingerprint_profile", { phone: digitos }));
+    },
     async listarPedidos({ limite }) {
       const hoy = ahora();
       const desde = dia(new Date(hoy.getTime() - (dias - 1) * 86_400_000));

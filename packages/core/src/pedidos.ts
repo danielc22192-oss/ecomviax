@@ -36,6 +36,8 @@ export interface ProveedorPedidos {
   readonly nombre: "dropi";
   readonly modo: "simulado" | "real";
   listarPedidos(opciones: { desde?: string; limite?: number }): Promise<PedidoExterno[]>;
+  /** Opcional, solo lectura: huella del comprador según el proveedor (null = no encontrada). */
+  huellaDe?(telefono: string): Promise<import("./huella.ts").HuellaCliente | null>;
 }
 
 // Traducción de estados de Dropi a estados internos. Los 207 estados reales se leyeron del catálogo de Dropi (21-dic-2026):
