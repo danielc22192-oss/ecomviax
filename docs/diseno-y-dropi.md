@@ -37,3 +37,7 @@ Reemplaza a "negro con luz azul". Aprobado por el propietario tras ver el protot
 - Fondo nuevo: **obsidiana** (#0B0F15) con nebulosa petróleo y añil muy suave.
 - El saludo va en una **nube** (`_componentes/Nube.tsx`): se ve 4 segundos y se recoge en un botón pequeño; con un clic se abre otra vez.
 - Responder, Resolver y Avisar tienen ahora su icono, el número y un **botón** propio.
+
+## Ajuste del 27 de diciembre: color azul zafiro
+
+Daniel eligió entre cuatro opciones (azul zafiro, cian, esmeralda y oro) el azul zafiro sobre fondo casi negro. Solo cambian colores: fondo `#050607`, acento claro `#9dbaff`, acento medio `#5f8cff`, botones `#2f55c8`, y los tonos del globo, la nebulosa y las órbitas en `lib/universo/universo.js`. No cambia ninguna conexión, dato ni funcionalidad.
