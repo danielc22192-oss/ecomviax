@@ -5,6 +5,7 @@ import { Menu } from "../_componentes/Menu";
 export const dynamic = "force-dynamic";   // el menú muestra la campana de cada usuario
 
 const OPCIONES = [
+  ["/mensajes", "Mensajes", "Plantillas de LucidBot, seguimiento y aprobaciones"],
   ["/casos", "Logística", "Novedades, retrasos y seguimiento de entregas"],
   ["/alertas", "Automatizaciones", "Reglas, alertas y avisos automáticos"],
   ["/resumen", "Analítica", "Cifras, mensajes y actividad de tu empresa"],
