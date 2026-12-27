@@ -428,3 +428,28 @@ a.item:hover b { color: var(--acento); }
 .acciones-bloque { margin: 16px 0; }
 .dash-sep { margin-top: 16px; }
 .panel-mapa-grande h2 { margin-bottom: 14px; }
+
+/* Pedidos: buscador, y en celular una lista de tarjetas (sin arrastrar la tabla) que se abren al tocarlas */
+.buscar-pedidos { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 14px 0 6px; }
+.buscar-pedidos input[type="search"] { flex: 1 1 260px; min-width: 0; }
+.pedidos-lista { display: none; }
+@media (max-width: 760px) {
+  .tabla-pc { display: none; }
+  .pedidos-lista { display: grid; gap: 10px; margin-top: 10px; }
+  .buscar-pedidos input[type="search"] { flex-basis: 100%; }
+  .buscar-pedidos button { flex: 1; }
+  .pedido-tarjeta { background: var(--tarjeta); border: 1px solid transparent; border-radius: 18px; padding: 0 16px; backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
+  .pedido-tarjeta summary { list-style: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 56px; padding: 10px 0; cursor: pointer; }
+  .pedido-tarjeta summary::-webkit-details-marker { display: none; }
+  .pedido-num { font-weight: 600; color: var(--acento); font-variant-numeric: tabular-nums; }
+  .pedido-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pedido-tarjeta[open] summary { border-bottom: 1px solid var(--borde); }
+  .pedido-datos { margin: 0; padding: 10px 0 4px; display: grid; gap: 8px; }
+  .pedido-datos > div { display: flex; justify-content: space-between; gap: 14px; }
+  .pedido-datos dt { color: var(--suave); font-size: .88rem; }
+  .pedido-datos dd { margin: 0; text-align: right; }
+  .pedido-rastreo { margin: 4px 0 8px; padding-left: 1.1rem; font-size: .88rem; }
+  .pedido-tarjeta .acciones { padding: 6px 0 14px; }
+  .pedido-tarjeta .acciones select { flex: 1; min-width: 0; }
+}
+@media (max-width: 760px) { .buscar-pedidos + .filtros { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding-inline: 0; } .buscar-pedidos + .filtros a { padding: .45rem .85rem; font-size: .86rem; } }
