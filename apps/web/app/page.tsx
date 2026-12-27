@@ -71,6 +71,11 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
       .gte("creado_externo", `${p.desde}T00:00:00-05:00`).lt("creado_externo", `${p.limiteSup}T00:00:00-05:00`).order("creado_externo").order("id").range(a, b)),
     datosAtender(), datosLucidbot(p.desde, p.limiteSup),
   ]);
+  const shopify = await todas<{ total: string }>((a, b) => supabase.from("pedidos_shopify").select("total")
+    .gte("creado_externo", `${p.desde}T00:00:00-05:00`).lt("creado_externo", `${p.limiteSup}T00:00:00-05:00`).eq("cancelado", false).order("id").range(a, b));
+  const vendidoShopify = shopify.reduce((a, x) => a + (Number(x.total) || 0), 0);
+  // Vendido en Dropi = todo lo subido menos lo cancelado (los devueltos sí cuentan como vendidos).
+  const vendidoDropi = pedidos.reduce((a, x) => (x.estado === "cancelado" ? a : a + (Number(x.total) || 0)), 0);
 
   const total = pedidos.length;
   const cuenta = (estados: string[]) => pedidos.filter((x) => estados.includes(x.estado)).length;
@@ -118,7 +123,11 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
 
         <section className="panel aparece" style={{ ["--i" as string]: 2 }} aria-labelledby="h-com">
           <h2 id="h-com">Rendimiento comercial <small>Ventas por día</small></h2>
-          <div className="cifra-g"><strong>{pesos(totalVentas)}</strong><span className="suave">{total ? `Ticket promedio ${pesos(Math.round(totalVentas / Math.max(1, total - cancelados)))}` : ""}</span></div>
+          <div className="cifras-vendido">
+            <div className="cifra-g"><span className="suave">Vendido en Shopify</span><strong>{pesos(vendidoShopify)}</strong><span className="suave">{shopify.length} pedidos</span></div>
+            <div className="cifra-g"><span className="suave">Vendido en Dropi</span><strong>{pesos(vendidoDropi)}</strong><span className="suave">{total - cancelados} pedidos</span></div>
+          </div>
+          <p className="suave">{total ? `Efectivo (sin devueltos ni cancelados): ${pesos(totalVentas)} · Ticket promedio ${pesos(Math.round(vendidoDropi / Math.max(1, total - cancelados)))}` : ""}</p>
           <div className="grafico-orb"><Grafica id="g-ventas" color="#9DBAFF" texto="Ventas por día" datos={serie(pedidos, (x) => ventas([x]))} /></div>
           <p className="suave pie-graf">{conLinea ? `Del ${p.desde} al ${p.hasta}, por fecha de compra.` : "Periodo de más de un año: elige uno más corto para ver la línea."}</p>
         </section>
