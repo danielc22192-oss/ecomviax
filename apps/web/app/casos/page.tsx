@@ -5,6 +5,9 @@ import { CopiarMensaje } from "../_componentes/CopiarMensaje";
 import { Huella } from "../_componentes/Huella";
 import { Transportadora } from "../_componentes/Transportadora";
 import { instruccionClaude, mensajeCas, MOTIVOS_CAS, motivoRecomendado, NOMBRE_MOTIVO, PREFIJO_MENSAJE_CAS, recomendarTransportadora, sugerirCaso, type EstadoPedido, type PedidoFinalizado } from "@ecomviax/core";
+import { centro, type Veredicto } from "@/lib/confirmacion";
+import { CentroConfirmacion, type PorConfirmar } from "./CentroConfirmacion";
+import { contactosPorConfirmar } from "./datosConfirmacion";
 import { abrirCaso, anotarCaso, cambiarEstadoCaso, crearCasoSugerido } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -20,6 +23,8 @@ const PROXIMAMENTE: Record<string, string> = {
   alertas: "Aquí llegarán los avisos de las revisiones programadas: pedidos en reparto u oficina, pedidos que no subieron a Dropi y clientes sin respuesta.",
   recuperacion: "Aquí estará la estrategia para evitar cancelaciones y la lista de clientes que debes llamar.",
 };
+
+const RESUMEN: [string, Veredicto[]][] = [["confirmaron", ["confirmado"]], ["respondieron sin confirmar", ["respondio"]], ["sin responder", ["sin_respuesta"]], ["sin plantilla", ["sin_plantilla"]], ["con falla", ["falla"]], ["no interesados", ["rechazado"]], ["sin datos en LucidBot", ["sin_datos"]]];
 
 export default async function Casos({ searchParams }: { searchParams: Promise<{ error?: string; v?: string }> }) {
   const { error, v } = await searchParams;
@@ -78,7 +83,7 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
   if (vista === "confirmacion") {
     const supabase = await crearClienteServidor();
     const { data: porConfirmar } = await supabase.from("pedidos")
-      .select("id, id_externo, cliente_nombre, cliente_ciudad, reclamar_oficina, oficina_transportadora, huella_entrega, huella_devolucion")
+      .select("id, id_externo, estado_externo, creado_externo, telefono_hash, cliente_nombre, cliente_ciudad, reclamar_oficina, oficina_transportadora, huella_entrega, huella_devolucion")
       .eq("estado", "pendiente").order("creado_externo", { ascending: false }).limit(100);
     // Historial para recomendar transportadora (Supabase entrega máx. 1.000 filas por consulta: se pide por páginas).
     const historial: PedidoFinalizado[] = [];
@@ -87,25 +92,25 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
       historial.push(...(data ?? []).map((x) => ({ transportadora: x.transportadora, ciudad: x.cliente_ciudad, entregado: x.estado === "entregado" })));
       if ((data?.length ?? 0) < 1000) break;
     }
+    const porHuella = await contactosPorConfirmar((porConfirmar ?? []).map((p) => p.telefono_hash).filter(Boolean) as string[]);
+    const clientes: PorConfirmar[] = (porConfirmar ?? []).map((p) => {
+      const l = p.telefono_hash ? porHuella.get(p.telefono_hash) : undefined;
+      const r = p.reclamar_oficina && p.oficina_transportadora ? null : recomendarTransportadora(historial, p.cliente_ciudad);
+      return { id: p.id, numero: p.id_externo, nombre: p.cliente_nombre || "Cliente sin nombre", ciudad: p.cliente_ciudad, chat: l?.chat ?? null, centro: centro(p, l?.contacto ?? null, l?.ops ?? [], l?.envios ?? []),
+        huella: <Huella entrega={p.huella_entrega} devolucion={p.huella_devolucion} />,
+        transportadora: p.reclamar_oficina && p.oficina_transportadora ? <Transportadora nombre={p.oficina_transportadora} oficina /> : r ? <Transportadora nombre={r.transportadora} porcentaje={r.porcentaje} pedidos={r.pedidos} origen={r.origen} /> : null };
+    });
     return (
       <div className="app">
         <Menu activo="logistica" />
         <main className="contenido">
           <div className="cabecera"><h1>Logística</h1></div>
           <nav className="pestanas" aria-label="Secciones de Logística">{PESTANAS.map(([id, t]) => <Link key={id} href={`/casos?v=${id}`} aria-current={vista === id ? "page" : undefined}>{t}</Link>)}</nav>
-          <h2>Por confirmar <span className="aviso-simulado">{porConfirmar?.length ?? 0}</span></h2>
-          {porConfirmar?.length ? (
-            <div className="por-confirmar">
-              {porConfirmar.map((p) => (
-                <article key={p.id} className="tarjeta">
-                  <Huella entrega={p.huella_entrega} devolucion={p.huella_devolucion} />
-                  <div><strong>{p.cliente_nombre}</strong><span className="suave">{p.id_externo} · {p.cliente_ciudad ?? "—"}</span>
-                    {(() => { if (p.reclamar_oficina && p.oficina_transportadora) return <Transportadora nombre={p.oficina_transportadora} oficina />; const r = recomendarTransportadora(historial, p.cliente_ciudad); return r ? <Transportadora nombre={r.transportadora} porcentaje={r.porcentaje} pedidos={r.pedidos} origen={r.origen} /> : null; })()}
-                  </div>
-                </article>
-              ))}
-            </div>
-          ) : <p className="suave">Nada por confirmar.</p>}
+          <h2>Por confirmar <span className="aviso-simulado">{clientes.length}</span></h2>
+          {clientes.length ? <>
+            <p className="conf-resumen">{RESUMEN.map(([t, vs]) => [t, clientes.filter((c) => vs.includes(c.centro.veredicto)).length] as const).filter(([, n]) => n).map(([t, n]) => <span key={t}><b>{n}</b>{t}</span>)}</p>
+            <CentroConfirmacion clientes={clientes} />
+          </> : <p className="suave">Nada por confirmar.</p>}
         </main>
       </div>
     );

@@ -77,12 +77,68 @@ async function guardarContacto(pool: Pool, empresa: string, x: Contacto): Promis
     [empresa, x.id, x.nombre, x.canal, x.alta, x.enviado, x.interaccion, x.etiquetas]));
 }
 
+/** Campos de LucidBot que se leen SOLO para clientes por confirmar. Ninguno más: los demás traen direcciones, documentos o claves. */
+export const CAMPOS_TEXTO = ["Agrupar mensajes", "Agrupar_mensajes", "Agrupar_mensajes_LucidSales", "Backup Agrupar Mensajes", "Respuesta Texto", "Respuesta", "Error_lucidsales"];
+
+export function aTextos(v: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const x of lista(v)) {
+    const o = obj(x), nombre = texto(o.name), valor = texto(o.value).trim();
+    if (CAMPOS_TEXTO.includes(nombre) && valor) out[nombre] = valor.slice(0, 600);
+  }
+  return out;
+}
+
+/** Misma huella que guarda la sincronización de pedidos: sha256 de los últimos 10 dígitos. */
+const HUELLA_SQL = "encode(sha256(convert_to(right(regexp_replace(k.id_externo, '\\D', '', 'g'), 10), 'UTF8')), 'hex')";
+const MAX_CONFIRMAR = 60;
+
+/** Deja apuntado en LucidBot al cliente de un pedido por confirmar aunque no esté en el CRM: en WhatsApp su id es el teléfono con indicativo.
+ *  La fecha 'epoch' marca que nunca se ha leído; si LucidBot no lo conoce, la lectura borra el apunte. */
+export async function apuntarPorConfirmar(pool: Pool, empresa: string, telefonos: string[]): Promise<void> {
+  const ids = [...new Set(telefonos.map((t) => t.replace(/\D/g, "").slice(-10)).filter((t) => /^3\d{9}$/.test(t)).map((t) => `57${t}`))].slice(0, MAX_CONFIRMAR);
+  if (!ids.length) return;
+  await conEmpresa(pool, empresa, (c) => c.query(
+    `insert into public.lucidbot_contactos (company_id, id_externo, sincronizado_en)
+     select $1, i, 'epoch' from unnest($2::text[]) i where exists (select 1 from public.lucidbot_vinculo where company_id = $1)
+     on conflict (company_id, id_externo) do nothing`, [empresa, ids]));
+}
+
+/** Clientes por confirmar: el texto del último mensaje, en cada vuelta. Al dejar de estar pendientes, el texto se borra. */
+async function leerPorConfirmar(pool: Pool, empresa: string, leer: Leer): Promise<void> {
+  const ids = await conEmpresa(pool, empresa, async (c) => {
+    const pendiente = `exists (select 1 from public.pedidos p where p.company_id = k.company_id and p.estado = 'pendiente' and p.telefono_hash = ${HUELLA_SQL})`;
+    await c.query(`update public.lucidbot_contactos k set textos = null where textos is not null and not ${pendiente}`);
+    return (await c.query<{ id: string }>(`select k.id_externo id from public.lucidbot_contactos k where ${pendiente} order by k.sincronizado_en limit ${MAX_CONFIRMAR}`)).rows.map((r) => r.id);
+  });
+  for (const id of ids) {
+    try {
+      const ruta = `/contacts/${encodeURIComponent(id)}`, bruto = obj(await leer(ruta)), x = aContacto(bruto);
+      if (!x) continue;
+      if (!x.etiquetas.length) x.etiquetas = aElementos(lista(await leer(`${ruta}/tags`))).map((t) => t.nombre);
+      const textos = aTextos(await leer(`${ruta}/custom_fields`));
+      await guardarContacto(pool, empresa, { ...x, id });
+      await conEmpresa(pool, empresa, (c) => c.query("update public.lucidbot_contactos set textos = $2 where id_externo = $1", [id, JSON.stringify(textos)]));
+      const cuenta = texto(bruto.page_id ?? obj(bruto.data).page_id);
+      if (/^\d+$/.test(cuenta)) await conEmpresa(pool, empresa, (c) => c.query("update public.lucidbot_vinculo set cuenta = $2 where company_id = $1 and cuenta is distinct from $2", [empresa, cuenta]));
+    } catch (e) {
+      if (!(e instanceof ErrorLucidbot)) throw e;
+      if (e.estado === 400 || e.estado === 404) { await quitarApunte(pool, empresa, id); continue; }
+      if (e.estado === 429) return;   // límite: sigue en la próxima vuelta
+      throw e;
+    }
+  }
+}
+const quitarApunte = (pool: Pool, empresa: string, id: string) =>
+  conEmpresa(pool, empresa, (c) => c.query("delete from public.lucidbot_contactos where id_externo = $1 and sincronizado_en = 'epoch'", [id]));
+
 export interface ResultadoDatos { oportunidades: number; contactos: number; leidos: number; pendientes: number }
 
 /** Lee todo el CRM y refresca contactos (primero los nunca leídos, luego los más antiguos) hasta agotar el tiempo; el resto queda para la próxima vuelta. */
 export async function sincronizarDatos(pool: Pool, empresa: string, leer: Leer, presupuestoMs = 120_000): Promise<ResultadoDatos> {
   const inicio = Date.now(), { oportunidades } = await leerOportunidades(leer);
   await guardarOportunidades(pool, empresa, oportunidades);
+  await leerPorConfirmar(pool, empresa, leer);
   const ids = (await conEmpresa(pool, empresa, (c) => c.query<{ id: string }>(
     `select i.id from (select contacto_id id from public.lucidbot_oportunidades where contacto_id is not null
                        union select contacto_id from public.lucidbot_eventos where contacto_id ~ '^[0-9]+$'
@@ -99,7 +155,7 @@ export async function sincronizarDatos(pool: Pool, empresa: string, leer: Leer, 
         if (x && !x.etiquetas.length) x.etiquetas = aElementos(lista(await leer(`/contacts/${encodeURIComponent(id)}/tags`))).map((t) => t.nombre);
         if (x) { await guardarContacto(pool, empresa, { ...x, id }); leidos++; }
       } catch (e) {
-        if (e instanceof ErrorLucidbot && (e.estado === 400 || e.estado === 404)) { inexistentes++; continue; }   // contacto borrado en LucidBot
+        if (e instanceof ErrorLucidbot && (e.estado === 400 || e.estado === 404)) { inexistentes++; await quitarApunte(pool, empresa, id); continue; }   // contacto borrado en LucidBot
         frenar = true;
         if (!(e instanceof ErrorLucidbot && e.estado === 429)) throw e;                                          // 429 = límite: se sigue en la próxima vuelta
       }

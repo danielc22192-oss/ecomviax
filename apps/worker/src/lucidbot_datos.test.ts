@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import pg from "pg";
 import { crearPool } from "./db.js";
-import { aContacto, deUnix, deUtc, leerOportunidades } from "./lucidbot_datos.js";
+import { aContacto, apuntarPorConfirmar, aTextos, deUnix, deUtc, leerOportunidades } from "./lucidbot_datos.js";
 import { ErrorLucidbot, manejadoresLucidbotSync, type Leer } from "./lucidbot_sync.js";
 
 const adminUrl = process.env.TEST_ADMIN_URL, workerUrl = process.env.TEST_WORKER_URL;
@@ -20,6 +20,39 @@ test("aContacto guarda solo lo mínimo: ni teléfono ni correo", () => {
   assert.deepEqual(Object.keys(c).sort(), ["alta", "canal", "enviado", "etiquetas", "id", "interaccion", "nombre"]);
   assert.equal(c.nombre, "Ana P"); assert.equal(c.enviado, null); assert.deepEqual(c.etiquetas, ["Novedad"]);
 });
+test("aTextos solo deja pasar los campos permitidos", () => {
+  assert.deepEqual(aTextos([{ name: "Agrupar mensajes", value: " Sí, confirmo " }, { name: "Direccion_1", value: "Calle 1" }, { name: "LucidVoice_Token", value: "x" }, { name: "Respuesta", value: "" }]), { "Agrupar mensajes": "Sí, confirmo" });
+});
+
+test("clientes por confirmar: se apuntan por teléfono, se lee el texto, se borra al salir de pendiente y no quedan apuntes de desconocidos", { skip: !adminUrl || !workerUrl }, async (t) => {
+  const E = "00000000-0000-0000-0000-0000000008c0";
+  const admin = new pg.Pool({ connectionString: adminUrl, max: 2 }), pool = crearPool(workerUrl!);
+  const q = async (s: string, p: unknown[] = []) => (await admin.query(s, p)).rows;
+  t.after(async () => { await q("delete from public.empresas where id = $1", [E]).catch(() => undefined); await admin.end(); await pool.end(); });
+  await q("insert into public.empresas (id,nombre) values ($1,'C8')", [E]);
+  await apuntarPorConfirmar(pool, E, ["3001112233"]);
+  assert.equal((await q("select 1 from public.lucidbot_contactos where company_id=$1", [E])).length, 0);   // sin vínculo no se apunta a nadie
+  await q("insert into public.lucidbot_vinculo (company_id) values ($1)", [E]);
+  await q(`insert into public.pedidos (company_id,proveedor,id_externo,estado,estado_externo,total,moneda,cliente_nombre,creado_externo,actualizado_externo,simulado,telefono_hash)
+           values ($1,'dropi','1','pendiente','PENDIENTE',1,'COP','Ana',now(),now(),true,encode(sha256('3001112233'),'hex'))`, [E]);
+  await apuntarPorConfirmar(pool, E, ["+57 300 111 2233", "3009998877", "6011234567"]);
+  assert.deepEqual((await q("select id_externo from public.lucidbot_contactos where company_id=$1 order by 1", [E])).map((r) => r.id_externo), ["573001112233", "573009998877"]);
+  const leer: Leer = async (ruta) => {
+    if (ruta.includes("573009998877")) throw new ErrorLucidbot(404, ruta);
+    if (ruta.endsWith("/custom_fields") && ruta.startsWith("/contacts")) return [{ id: 1, name: "Agrupar mensajes", value: "Sí confirmo" }, { id: 2, name: "Direccion_1", value: "Calle 1" }];
+    if (ruta.startsWith("/contacts/")) return { id: 573001112233, page_id: 77, first_name: "Ana", tags: [{ id: 1, name: "Bienvenida Enviada" }] };
+    return [];
+  };
+  const m = manejadoresLucidbotSync(pool, { LUCIDBOT_API_TOKEN: "t", LUCIDBOT_BASE_URL: "http://x", LUCIDBOT_EMPRESA_ID: E }, () => leer, () => undefined)["lucidbot.sincronizar"]!;
+  const trabajo = { company_id: E, id: "x", tipo: "lucidbot.sincronizar", payload: {}, intentos: 1 };
+  await m(trabajo);
+  assert.deepEqual(await q("select id_externo, textos from public.lucidbot_contactos where company_id=$1", [E]), [{ id_externo: "573001112233", textos: { "Agrupar mensajes": "Sí confirmo" } }]);
+  assert.equal((await q("select cuenta from public.lucidbot_vinculo where company_id=$1", [E]))[0].cuenta, "77");
+  await q("update public.pedidos set estado='confirmado' where company_id=$1", [E]);
+  await m(trabajo);
+  assert.equal((await q("select textos from public.lucidbot_contactos where company_id=$1", [E]))[0].textos, null);
+});
+
 test("leerOportunidades pagina hasta agotar, aunque la API entregue páginas más cortas", async () => {
   const ops = Array.from({ length: 120 }, (_, i) => ({ id: i + 1, contact_id: i + 1, stage: { name: "Nueva" }, created_at: "2026-12-01 10:00:00" }));
   const r = await leerOportunidades(async (ruta) => {

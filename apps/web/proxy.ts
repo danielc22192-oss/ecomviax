@@ -25,4 +25,4 @@ export async function proxy(request: NextRequest) {
   return respuesta;
 }
 
-export const config = { matcher: ["/((?!api/health|transportadoras|_next/static|_next/image|favicon.ico).*)"] };
+export const config = { matcher: ["/((?!api/health|transportadoras|logos/|_next/static|_next/image|favicon.ico).*)"] };

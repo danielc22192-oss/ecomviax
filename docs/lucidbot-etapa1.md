@@ -14,7 +14,7 @@ Objetivo: recibir y guardar los avisos (webhooks) de LucidBot para el futuro "Ag
 - Solo corre para la empresa de `LUCIDBOT_EMPRESA_ID`. "Sincronizar ahora" repite la lectura. No envía nada a clientes.
 
 ## Datos reales por API (cada 10 minutos)
-- `lucidbot.sincronizar` lee además `/pipelines`, `/pipelines/{id}/opportunities` y `/contacts/{id}` (solo GET) y guarda `lucidbot_oportunidades` y `lucidbot_contactos` (RLS por empresa). Del contacto: id, nombre, canal, horas y etiquetas; nunca correo ni texto de chats. **Ojo:** en WhatsApp el id de LucidBot es el propio número de teléfono; se necesita para leer y enviar, así que estas tablas sí contienen teléfonos (protegidos por RLS) y la aplicación no los muestra completos.
+- `lucidbot.sincronizar` lee además `/pipelines`, `/pipelines/{id}/opportunities` y `/contacts/{id}` (solo GET) y guarda `lucidbot_oportunidades` y `lucidbot_contactos` (RLS por empresa). Del contacto: id, nombre, canal, horas y etiquetas; nunca correo; texto solo para clientes por confirmar (ver abajo). **Ojo:** en WhatsApp el id de LucidBot es el propio número de teléfono; se necesita para leer y enviar, así que estas tablas sí contienen teléfonos (protegidos por RLS) y la aplicación no los muestra completos.
 - Límite de la API: no existe una lista general de contactos. Solo se ven los que están en el CRM o llegaron por un aviso.
 - Cada vuelta dedica hasta 2 minutos a contactos (primero los nunca leídos); el resto sigue en la siguiente. Un 429 frena la vuelta sin error.
 - Efectividad = contactos con actividad en el periodo cuyo último movimiento no es un mensaje del cliente sin contestar (`last_interaction` > `last_sent`, con 5 minutos de margen).
@@ -25,3 +25,12 @@ Objetivo: recibir y guardar los avisos (webhooks) de LucidBot para el futuro "Ag
 - Solo flujos cuyo nombre empieza por "Plantilla" o "Mensaje" (`app.flujo_enviable`): fuera los que llaman, suben, cancelan o modifican pedidos.
 - Controles: la misma plantilla al mismo contacto una vez cada 24 h, 20 envíos por hora por empresa, vence a los 15 minutos si el worker no corre, y nunca se reintenta si no se sabe si salió.
 - "Aceptado por LucidBot" no garantiza la entrega: si el cliente no escribe hace más de 24 h, WhatsApp solo entrega plantillas aprobadas por Meta, y Meta puede cobrarlas.
+
+## Clientes por confirmar (29-dic-2026)
+- En Logística, Confirmación, cada cliente abre un centro de control (`app/casos/CentroConfirmacion.tsx`). Las reglas están en `apps/web/lib/confirmacion.ts` y salen de lo leído: etapa del CRM («Confirmación Landing», «Pedidos - Landing»), etiquetas, horas y envíos hechos desde ECOMVIAX. Si falta un dato, dice que falta.
+- La lectura de Dropi apunta el teléfono de cada pedido por confirmar para buscarlo en LucidBot aunque no esté en el CRM. Si LucidBot no lo conoce, el apunte se borra.
+- **Texto de mensajes:** la API de LucidBot no entrega el historial. Se leen solo los campos de `CAMPOS_TEXTO` de los clientes por confirmar (columna `textos`, RLS por empresa) y se borran cuando el pedido deja de estar pendiente. Para ningún otro contacto se guarda texto.
+
+## Lucid Sales
+- API oficial: https://panel.lucidsales.co/b/swagger/ (clave en `Authorization`, sin Bearer). Permite leer productos y crear, cambiar, confirmar o cancelar pedidos. No permite leer pedidos ni enviar plantillas.
+- Hoy ECOMVIAX solo comprueba la clave (`LUCIDSALES_API_KEY`, en Vercel) leyendo productos. No crea ni cambia pedidos.

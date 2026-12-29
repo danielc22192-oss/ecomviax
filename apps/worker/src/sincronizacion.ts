@@ -2,6 +2,7 @@
 import { ESTADOS_FINALES, detectarOficina, crearClienteMcp, crearProveedorDropiMcp, crearProveedorSimulado, normalizarEstado, type HuellaCliente, type PedidoExterno, type PedidoOficina, type ProveedorPedidos } from "@ecomviax/core";
 import { conEmpresa, type Pool } from "./db.js";
 import type { Manejador, Trabajo } from "./handlers.js";
+import { apuntarPorConfirmar } from "./lucidbot_datos.js";
 import { huella } from "./shopify.js";
 
 export interface ResultadoSync { leidos: number; creados: number; actualizados: number }
@@ -75,6 +76,8 @@ export async function sincronizarPedidos(pool: Pool, empresa: string, proveedor:
     const pedidos = await proveedor.listarPedidos({});
     const huellas = await consultarHuellas(pool, empresa, proveedor, pedidos);
     const oficinas = await consultarOficinas(pool, empresa, proveedor, pedidos);
+    if (proveedor.modo === "real") await apuntarPorConfirmar(pool, empresa, pedidos
+      .filter((p) => p.clienteTelefono && normalizarEstado(p.estadoExterno, p.transportadora) === "pendiente").map((p) => p.clienteTelefono!));
     return await conEmpresa(pool, empresa, async (c) => {
       let creados = 0, actualizados = 0;
       for (const p of pedidos) {
