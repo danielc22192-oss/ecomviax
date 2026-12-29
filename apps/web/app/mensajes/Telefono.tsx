@@ -24,6 +24,7 @@ export function Telefono({ persona, plantillas, cerrar }: { persona: Persona | n
 
 function Interior({ p, plantillas, cerrar }: { p: Persona; plantillas: Familia[]; cerrar: () => void }) {
   const [charla, setCharla] = useState<Charla | null | "falla">(null), [hoja, setHoja] = useState(false), [vuelta, setVuelta] = useState(0);
+  const [reloj] = useState(() => new Date().toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" }).replace(/\s*[ap].*$/i, ""));
   const fondo = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let vivo = true;
@@ -36,20 +37,22 @@ function Interior({ p, plantillas, cerrar }: { p: Persona; plantillas: Familia[]
   const c = charla === "falla" ? null : charla;
   return (
     <div className={`tel-caja n-${p.nivel}`}>
-      <aside className="tel-lado">
-        <h3>En qué quedó</h3>
-        <p className="tel-frase">{p.frase}</p>
-        {c?.pedido && <p className="tel-pedido"><span className="suave">Pedido {c.pedido.id_externo}</span><b>{(c.pedido.estado_externo ?? c.pedido.estado).toLowerCase()}</b>{c.pedido.transportadora && <span className="suave">{c.pedido.transportadora}</span>}</p>}
-        {p.temas.length > 0 && <ul className="tel-temas">{p.temas.map((t) => <li key={t}>{SUYO[t] ?? TEMAS[t]}</li>)}</ul>}
-        {!!c?.etiquetas.length && <details><summary>Lo que marcó el bot ({c.etiquetas.length})</summary><p className="suave">{c.etiquetas.join(", ")}</p></details>}
-        {c?.chat && <a className="boton" href={c.chat} target="_blank" rel="noopener noreferrer">Responder en LucidBot<span aria-hidden="true"> ↗</span></a>}
-      </aside>
+      <i className="tel-teclas" aria-hidden="true" />
       <div className="tel-marco">
+        <div className="tel-estado" aria-hidden="true"><time>{reloj}</time><i /><svg viewBox="0 0 62 14"><path d="M1 10h2.5v3H1zM5.5 7.5H8V13H5.5zM10 4.5h2.5V13H10zM14.5 1.5H17V13h-2.5z" /><path className="raya" d="M23 5.5a8.5 8.5 0 0 1 12 0M25.3 8.200a5.2 5.2 0 0 1 7.4 0M28 11h2" /><path className="raya" d="M41 2.5h15a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H41a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zM60.5 5.8v2.4" /><path d="M41 4.5h11v5H41z" /></svg></div>
         <header>
           <button type="button" className="tel-volver" onClick={cerrar} aria-label="Cerrar conversación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
           <span className="msj-cara" style={{ ["--e" as string]: p.espera }} aria-hidden="true">{iniciales(p.nombre)}</span>
           <div><h2 id="tel-nombre">{p.nombre}</h2><p>{p.canal === "otros" ? "LucidBot" : `${CANALES[p.canal]} con LucidBot`}</p></div>
         </header>
+        <section className="tel-lado" aria-label="En qué quedó">
+          <p className="tel-frase">{p.frase}</p>
+          {c?.pedido && <p className="tel-pedido"><span>Pedido {c.pedido.id_externo}</span><b>{(c.pedido.estado_externo ?? c.pedido.estado).toLowerCase()}</b>{c.pedido.transportadora && <span>{c.pedido.transportadora}</span>}</p>}
+          <div className="tel-extra">
+            {c?.chat && <a href={c.chat} target="_blank" rel="noopener noreferrer">Responder en LucidBot<span aria-hidden="true"> ↗</span></a>}
+            {!!(p.temas.length || c?.etiquetas.length) && <details><summary>Ver más</summary><p>{p.temas.map((t) => SUYO[t] ?? TEMAS[t]).join(", ")}</p>{!!c?.etiquetas.length && <p>Lo que marcó el bot: {c.etiquetas.join(", ")}</p>}</details>}
+          </div>
+        </section>
         <div className="tel-chat" ref={fondo} tabIndex={0} role="log" aria-label="Conversación" aria-busy={charla === null}>
           {charla === null && <><i className="tel-hueso" /><i className="tel-hueso mio" /><i className="tel-hueso" /></>}
           {charla === "falla" && <p className="tel-aviso" role="alert">No se pudo abrir la conversación. <button type="button" onClick={() => { setCharla(null); setVuelta((n) => n + 1); }}>Intentar de nuevo</button></p>}
@@ -62,6 +65,7 @@ function Interior({ p, plantillas, cerrar }: { p: Persona; plantillas: Familia[]
         </div>
         {hoja ? <Plantillas p={p} familias={plantillas} alEnviar={enviado} cerrar={() => setHoja(false)} />
           : <footer><button type="button" className="tel-plantillas" disabled={!plantillas.length} onClick={() => setHoja(true)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5" /></svg>{plantillas.length ? "Enviar una plantilla" : "No hay plantillas leídas"}</button></footer>}
+        <i className="tel-inicio" aria-hidden="true" />
       </div>
     </div>
   );

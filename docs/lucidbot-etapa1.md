@@ -38,7 +38,7 @@ Objetivo: recibir y guardar los avisos (webhooks) de LucidBot para el futuro "Ag
 - **Canal**: sale de `lucidbot_contactos.canal` (0 Messenger, 5 WhatsApp, 10 Instagram); si falta, se deduce con `canalDe` en `lib/atencion.ts`. El worker acepta el código como número o como texto.
 - **Luz de mensaje nuevo**: la página pregunta cada 45 s (`quienEscribio`), pero el dato solo cambia cuando el worker lee LucidBot (unos 10 minutos). El pulso cuenta la actividad de 14 días.
 - Un solo filtro desplegable; dentro están también Rendimiento y CRM (`?v=resumen`) y Aprobaciones (`?v=aprobaciones`).
-- El teléfono arma la conversación con lo que consta: horas, etapas del CRM, pedidos, plantillas enviadas desde ECOMVIAX y avisos con texto. Un mensaje sin texto se muestra como tal; nunca se inventa.
+- El teléfono es un celular con marco, flotante sobre la página (también en móvil). Arma la conversación con lo que consta: horas, etapas del CRM, pedidos, plantillas enviadas desde ECOMVIAX y avisos con texto. Un mensaje sin texto se muestra como tal; nunca se inventa.
 - Aviso con texto que entiende (formato nuestro, se define en el flujo de LucidBot): `{"event":"mensaje","contact_id":"…","de":"cliente"|"bot","texto":"…"}`. Dos avisos idénticos se guardan una vez, así que conviene incluir la hora o el id del mensaje.
 
 ## LucidBot por MCP (29-dic-2026)
