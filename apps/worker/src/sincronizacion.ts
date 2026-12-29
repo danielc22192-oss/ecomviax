@@ -6,21 +6,33 @@ import { huella } from "./shopify.js";
 
 export interface ResultadoSync { leidos: number; creados: number; actualizados: number }
 
-const MAX_HUELLAS_POR_LECTURA = 40;   // tope por lectura (cada 10 min) para no saturar a Dropi
-const HUELLA_VIGENTE_MS = 24 * 3600_000;
+const MAX_HUELLAS_POR_LECTURA = 60;   // tope por lectura (cada 10 min) para no saturar a Dropi
+const HUELLA_VIGENTE_MS = 24 * 3600_000;            // pedidos en curso: se refresca cada día
+const HUELLA_FINAL_VIGENTE_MS = 7 * 24 * 3600_000;  // pedidos terminados: basta una vez por semana
 
-/** Pide la huella (solo lectura) de los pedidos vivos que no la tienen o la tienen de hace más de 24 h.
+/** Orden de consulta: primero los pedidos en curso, luego los terminados del más reciente al más antiguo. Puro, para probarlo. */
+export function elegirParaHuella(pedidos: PedidoExterno[], recientes: Set<string>, max: number): PedidoExterno[] {
+  const conTel = pedidos.filter((p) => p.clienteTelefono && !recientes.has(p.idExterno));
+  const esFinal = (p: PedidoExterno) => ESTADOS_FINALES.includes(normalizarEstado(p.estadoExterno, p.transportadora));
+  const vivos = conTel.filter((p) => !esFinal(p));
+  const finales = conTel.filter(esFinal).sort((a, b) => b.creadoEn.localeCompare(a.creadoEn));
+  return [...vivos, ...finales].slice(0, max);
+}
+
+/** Pide la huella (solo lectura) de TODOS los pedidos leídos que la necesitan: los en curso cada 24 h y los terminados cada 7 días.
+ *  Antes solo se pedía para los pedidos en curso, por eso casi ningún pedido entregado o devuelto la tenía.
  *  Mapa idExterno → huella (null = Dropi no la encontró). Un fallo de Dropi aquí nunca rompe la sincronización de pedidos. */
 async function consultarHuellas(pool: Pool, empresa: string, proveedor: ProveedorPedidos, pedidos: PedidoExterno[]): Promise<Map<string, HuellaCliente | null>> {
   const mapa = new Map<string, HuellaCliente | null>();
   if (!proveedor.huellaDe) return mapa;
-  const vivos = pedidos.filter((p) => p.clienteTelefono && !ESTADOS_FINALES.includes(normalizarEstado(p.estadoExterno, p.transportadora)));
-  if (!vivos.length) return mapa;
+  const candidatos = pedidos.filter((p) => p.clienteTelefono);
+  if (!candidatos.length) return mapa;
   const recientes = await conEmpresa(pool, empresa, async (c) => new Set((await c.query<{ id_externo: string }>(
-    "select id_externo from public.pedidos where proveedor = $1 and id_externo = any($2) and huella_en > now() - ($3 || ' milliseconds')::interval",
-    [proveedor.nombre, vivos.map((p) => p.idExterno), String(HUELLA_VIGENTE_MS)])).rows.map((r) => r.id_externo)));
+    `select id_externo from public.pedidos where proveedor = $1 and id_externo = any($2)
+       and huella_en > now() - (case when estado in ('entregado','devuelto','cancelado') then $4 else $3 end || ' milliseconds')::interval`,
+    [proveedor.nombre, candidatos.map((p) => p.idExterno), String(HUELLA_VIGENTE_MS), String(HUELLA_FINAL_VIGENTE_MS)])).rows.map((r) => r.id_externo)));
   const porTelefono = new Map<string, HuellaCliente | null>();
-  for (const p of vivos.filter((x) => !recientes.has(x.idExterno)).slice(0, MAX_HUELLAS_POR_LECTURA)) {
+  for (const p of elegirParaHuella(candidatos, recientes, MAX_HUELLAS_POR_LECTURA)) {
     const tel = p.clienteTelefono!;
     try {
       if (!porTelefono.has(tel)) porTelefono.set(tel, await proveedor.huellaDe(tel));
