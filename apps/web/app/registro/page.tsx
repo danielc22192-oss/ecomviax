@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Tema } from "../_componentes/Tema";
 import { registrarse } from "./actions";
 
 const MENSAJES: Record<string, string> = {
@@ -10,6 +11,7 @@ export default async function Registro({ searchParams }: { searchParams: Promise
   const { error } = await searchParams;
   return (
     <main className="centrado">
+      <Tema suelto />
       <h1>Crear cuenta en ECOMVIAX</h1>
       <form action={registrarse} className="formulario">
         <label>Correo<input name="email" type="email" required autoComplete="email" /></label>

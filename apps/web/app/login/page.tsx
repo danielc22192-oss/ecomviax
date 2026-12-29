@@ -1,10 +1,12 @@
 import Link from "next/link";
+import { Tema } from "../_componentes/Tema";
 import { iniciarSesion } from "./actions";
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string; aviso?: string }> }) {
   const { error, aviso } = await searchParams;
   return (
     <main className="centrado">
+      <Tema suelto />
       <h1>Bienvenido a ECOMVIAX</h1>
       <p className="suave">Inicia sesión para entrar al panel.</p>
       <form action={iniciarSesion} className="formulario">
