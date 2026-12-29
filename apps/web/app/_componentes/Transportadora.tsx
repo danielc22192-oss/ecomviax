@@ -1,6 +1,6 @@
 // Logos de las transportadoras que ya tenemos en /public/transportadoras (íconos de sus sitios oficiales).
 // Las demás muestran un círculo con la inicial.
-const LOGOS: Record<string, string> = { COORDINADORA: "coordinadora", INTERRAPIDISIMO: "interrapidisimo", ENVIA: "envia" };
+export const LOGOS: Record<string, string> = { COORDINADORA: "coordinadora", INTERRAPIDISIMO: "interrapidisimo", ENVIA: "envia" };
 
 export function Transportadora({ nombre, porcentaje, pedidos, origen, oficina }: { nombre: string; porcentaje?: number; pedidos?: number; origen?: "ciudad" | "general"; oficina?: boolean }) {
   const t = oficina ? `${nombre}: el cliente pidió reclamar en oficina` : `${nombre}: ${porcentaje} % de entrega en ${pedidos} pedidos (${origen === "ciudad" ? "esta ciudad" : "todas las ciudades"})`;

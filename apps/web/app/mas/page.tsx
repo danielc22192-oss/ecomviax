@@ -5,10 +5,10 @@ import { Menu } from "../_componentes/Menu";
 export const dynamic = "force-dynamic";   // el menú muestra la campana de cada usuario
 
 const OPCIONES = [
+  ["/novedades", "Novedades", "El agente te muestra cada pedido con problemas, del más viejo al más nuevo"],
   ["/mensajes", "Mensajes", "Plantillas de LucidBot, seguimiento y aprobaciones"],
   ["/casos", "Logística", "Novedades, retrasos y seguimiento de entregas"],
   ["/alertas", "Automatizaciones", "Reglas, alertas y avisos automáticos"],
-  ["/resumen", "Analítica", "Cifras, mensajes y actividad de tu empresa"],
   ["/integraciones", "Integraciones", "Dropi, Shopify y LucidBot"],
   ["/shopify", "Shopify", "Pedidos que faltan en Dropi"],
 ] as const;
