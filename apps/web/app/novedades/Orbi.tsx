@@ -1,5 +1,30 @@
-/** Orbi, el agente de Novedades: un robot astronauta dibujado en SVG. `mira` mueve los ojos (de -1 a 1 en cada eje). */
-export function Orbi({ mira = [0, 0], feliz = false }: { mira?: [number, number]; feliz?: boolean }) {
+"use client";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { Orbi3d, PoseOrbi } from "@/lib/orbi/orbi3d.js";
+
+// Un solo robot 3D para toda la página: al volar de la portada al mapa se muda el mismo lienzo, no se crea otro.
+let robot: Orbi3d | null = null;
+let carga: Promise<Orbi3d | null> | null = null;
+const cargar = () => (carga ??= import("@/lib/orbi/orbi3d.js").then(({ crearOrbi }) => (robot = crearOrbi(() => { robot = null; carga = Promise.resolve(null); })), () => null));
+
+/** Orbi, el agente de Novedades. Se ve en 3D; mientras carga, o si el equipo no tiene WebGL, queda el dibujo. `mira`: de -1 a 1 en cada eje. */
+export function Orbi({ mira = [0, 0], pose = "saluda" }: { mira?: [number, number]; pose?: PoseOrbi }) {
+  const caja = useRef<HTMLDivElement>(null);
+  const [listo, setListo] = useState(false);
+  const [mx, my] = mira;
+  // Antes de pintar: así el vuelo captura al robot ya puesto en su nuevo sitio.
+  useLayoutEffect(() => {
+    const c = caja.current!;
+    let vivo = true;
+    const poner = (r: Orbi3d | null) => { if (vivo && r) { r.montar(c); setListo(true); } };
+    if (robot) poner(robot); else void cargar().then(poner);
+    return () => { vivo = false; robot?.quitar(c); };
+  }, []);
+  useEffect(() => { robot?.estado([mx, my], pose); }, [mx, my, pose, listo]);
+  return <div className={`orbi-caja${listo ? " orbi-3d" : ""}`} ref={caja}><OrbiDibujo mira={mira} feliz={pose === "feliz"} /></div>;
+}
+
+function OrbiDibujo({ mira, feliz }: { mira: [number, number]; feliz: boolean }) {
   return (
     <svg className={`orbi${feliz ? " orbi-feliz" : ""}`} viewBox="0 0 200 230" aria-hidden="true">
       <defs>
