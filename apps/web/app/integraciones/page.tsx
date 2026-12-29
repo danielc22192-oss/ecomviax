@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { Menu } from "../_componentes/Menu";
-import { vincularLucidbot } from "./lucidbot/actions";
+import { conectarConversaciones, desconectarConversaciones, vincularLucidbot } from "./lucidbot/actions";
 import { ProbarLucidSales } from "./ProbarLucidSales";
 import "./integraciones.css";
 import { activarLecturaReal, conectarDropi, desconectarDropi } from "./dropi/actions";
@@ -18,6 +18,15 @@ const MENSAJES: Record<string, string> = {
   simulados: "Esta empresa tiene pedidos simulados. Bórralos antes de activar los datos reales para no mezclarlos.",
   sin_dropi: "Primero conecta Dropi.",
   sin_renovable: "Dropi no entregó un permiso renovable. Pídele a soporte de Dropi revisar la integración.",
+};
+const LUCID: Record<string, string> = {
+  permiso: "Solo el propietario o un administrador puede conectar LucidBot.",
+  registro: "LucidBot no aceptó el registro de ECOMVIAX. Intenta de nuevo en unos minutos.",
+  red: "No se pudo hablar con LucidBot. Intenta de nuevo.",
+  denegado: "La autorización en LucidBot fue cancelada o rechazada.",
+  estado: "El enlace de autorización venció o ya se usó. Vuelve a pulsar Conectar conversaciones.",
+  canje: "LucidBot no entregó el permiso. Vuelve a intentarlo.",
+  sin_lista: "LucidBot quedó autorizado, pero no respondió qué puede entregar. Vuelve a pulsar Conectar conversaciones.",
 };
 type Tono = "ok" | "espera" | "falla" | "no";
 function Tarjeta({ logo, nombre, para, estado, tono, children }: { logo?: string; nombre: string; para: string; estado: string; tono: Tono; children: ReactNode }) {
@@ -42,6 +51,9 @@ export default async function Integraciones({ searchParams }: { searchParams: Pr
 
   const { data: vinculo } = await supabase.from("lucidbot_vinculo").select("estado, ultima_sincronizacion, ultimo_error, flujos, oportunidades, contactos, contactos_pendientes").maybeSingle();
 
+  const { data: charlas } = await supabase.from("lucidbot_oauth").select("estado").maybeSingle();
+  const conCharlas = charlas?.estado === "conectada";
+
   const { count: pedidosShopify } = await supabase.from("pedidos_shopify").select("id", { count: "exact", head: true });
 
   return (
@@ -53,7 +65,9 @@ export default async function Integraciones({ searchParams }: { searchParams: Pr
         {real && <p role="status">Lectura real activada. En unos segundos aparecerán tus pedidos reales en Pedidos.</p>}
         {desconectado && <p role="status">Dropi fue desconectada y se borró el permiso guardado.</p>}
         {lucid === "ok" && <p role="status">LucidBot vinculado. La lectura tarda hasta 3 minutos; luego recarga la página.</p>}
-        {lucid === "permiso" && <p role="alert" className="error">Solo el propietario o un administrador puede vincular LucidBot.</p>}
+        {lucid === "conversaciones" && <p role="status">LucidBot autorizó a ECOMVIAX. El permiso quedó guardado y cifrado.</p>}
+        {lucid === "desconectado" && <p role="status">Se borró el permiso de conversaciones de LucidBot.</p>}
+        {lucid && LUCID[lucid] && <p role="alert" className="error">{LUCID[lucid]}</p>}
         {error && <p role="alert" className="error">{MENSAJES[error] ?? "No se pudo completar la conexión."}</p>}
 
         <h2>Pedidos y ventas</h2>
@@ -79,6 +93,9 @@ export default async function Integraciones({ searchParams }: { searchParams: Pr
             {vinculo && <dl className="integ-cifras"><div><dd>{vinculo.contactos}</dd><dt>contactos{vinculo.contactos_pendientes ? ` (${vinculo.contactos_pendientes} por leer)` : ""}</dt></div><div><dd>{vinculo.oportunidades}</dd><dt>en el CRM</dt></div><div><dd>{vinculo.flujos}</dd><dt>flujos</dt></div></dl>}
             <p className="suave">Lee cada 10 minutos el CRM, las etiquetas y la hora del último mensaje. El texto del último mensaje solo se lee de los clientes por confirmar. Nada se envía sin tu clic.{vinculo?.ultima_sincronizacion ? ` Última lectura: ${fecha(vinculo.ultima_sincronizacion)}.` : ""}</p>
             <div className="integ-acciones"><form action={vincularLucidbot}><button type="submit">{vinculo ? "Sincronizar ahora" : "Vincular LucidBot"}</button></form></div>
+            <div className="integ-extra"><h4>Conversaciones</h4>
+              <p className="suave">{conCharlas ? "ECOMVIAX tiene permiso de LucidBot. Todavía no lee ninguna conversación." : "Inicias sesión en LucidBot y autorizas a ECOMVIAX. El permiso de LucidBot es uno solo y lo cubre todo; ECOMVIAX lo usa únicamente para leer."}</p>
+              <form action={conCharlas ? desconectarConversaciones : conectarConversaciones}><button type="submit" className={conCharlas ? "peligro" : undefined}>{conCharlas ? "Quitar permiso" : "Conectar conversaciones"}</button></form></div>
           </Tarjeta>
           <Tarjeta logo="lucidsales" nombre="Lucid Sales" para="Subida de pedidos y plantillas" estado={process.env.LUCIDSALES_API_KEY ? "Clave guardada" : "Falta la clave"} tono={process.env.LUCIDSALES_API_KEY ? "ok" : "espera"}>
             <p>Si un pedido se subió o falló al subir ya lo ves en Logística, porque LucidBot lo avisa.</p>

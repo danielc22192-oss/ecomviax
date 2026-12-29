@@ -95,3 +95,8 @@ test("lucidbot.sincronizar guarda datos reales, aísla empresas, borra lo que ya
   const e = await v(); assert.equal(e.estado, "error"); assert.match(e.ultimo_error, /401/); assert.equal(e.oportunidades, 1);
   assert.equal(Number((await q("select count(*) n from public.lucidbot_contactos where company_id=$1", [B]))[0].n), 0);
 });
+
+test("canal: acepta número o texto numérico y descarta lo demás", async () => {
+  const { canal } = await import("./lucidbot_datos.js");
+  assert.deepEqual([5, "5", "0", 10, "whatsapp", "", null, 1.5].map(canal), [5, 5, 0, 10, null, null, null, null]);
+});

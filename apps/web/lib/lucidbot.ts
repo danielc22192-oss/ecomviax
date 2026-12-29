@@ -5,7 +5,7 @@ export const GRUPOS = {
   tareas: ["Pedido subido LucidSales", "Guia generada", "Reparto", "Entregado", "Devuelto", "Novedad solucionada"],
 } as const;
 
-export interface Contacto { id_externo: string; nombre: string; etiquetas: string[]; ultimo_enviado: string | null; ultima_interaccion: string | null; actividad_en: string | null }
+export interface Contacto { id_externo: string; nombre: string; etiquetas: string[]; ultimo_enviado: string | null; ultima_interaccion: string | null; actividad_en: string | null; canal?: number | null }
 export interface Oportunidad { pipeline: string; etapa: string; contacto_id: string | null }
 export type Situacion = "sin_mensaje" | "sin_respuesta" | "atendido";
 

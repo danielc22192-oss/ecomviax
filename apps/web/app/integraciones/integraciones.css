@@ -7,3 +7,4 @@
 .integ-cifras { display: flex; gap: 1.8rem; margin: 1rem 0 0; } .integ-cifras div { display: grid; } .integ-cifras dd { margin: 0; font-size: 1.4rem; font-weight: 600; } .integ-cifras dt { color: var(--suave); font-size: .85rem; }
 .integ-acciones { display: flex; align-items: center; gap: .75rem 1.1rem; flex-wrap: wrap; margin-top: auto; padding-top: 1.1rem; } .integ-acciones:empty { display: none; } .integ-acciones a { display: inline-flex; align-items: center; min-height: 44px; }
 @media (max-width: 900px) { .integ { grid-template-columns: minmax(0, 1fr); } }
+.integ-extra { margin-top: 1.1rem; padding-top: 1.1rem; border-top: 1px solid var(--borde); } .integ-extra h4 { margin: 0; font-size: 1rem; } .integ-extra p { margin: .3rem 0 .9rem; }

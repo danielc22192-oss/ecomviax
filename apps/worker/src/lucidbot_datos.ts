@@ -6,6 +6,9 @@ import { aElementos, ErrorLucidbot, type Leer } from "./lucidbot_sync.js";
 const PAGINA = 100, MAX_PAGINAS = 100, EN_PARALELO = 4;
 
 export interface Oportunidad { id: string; pipelineId: string; pipeline: string; etapa: string; estado: string; contactoId: string | null; creada: Date | null; actualizada: Date | null }
+/** 0 Messenger, 2 SMS, 5 WhatsApp, 8 Telegram, 9 chat web, 10 Instagram. LucidBot puede mandarlo como número o como texto. */
+export const canal = (v: unknown): number | null => (typeof v === "number" && Number.isInteger(v) ? v : typeof v === "string" && /^\d{1,3}$/.test(v) ? Number(v) : null);
+
 export interface Contacto { id: string; nombre: string; canal: number | null; alta: Date | null; enviado: Date | null; interaccion: Date | null; etiquetas: string[] }
 
 type Obj = Record<string, unknown>;
@@ -36,7 +39,7 @@ export function aOportunidad(v: unknown, p: { id: string; nombre: string }): Opo
 export function aContacto(v: unknown): Contacto | null {
   const envoltura = obj(v), o = envoltura.id === undefined ? obj(envoltura.data) : envoltura, id = texto(o.id);
   if (!id) return null;
-  return { id, nombre: [texto(o.first_name), texto(o.last_name)].filter(Boolean).join(" ").slice(0, 120), canal: typeof o.channel === "number" ? o.channel : null,
+  return { id, nombre: [texto(o.first_name), texto(o.last_name)].filter(Boolean).join(" ").slice(0, 120), canal: canal(o.channel),
     alta: deUtc(o.subscribed_date), enviado: deUnix(o.last_sent), interaccion: deUnix(o.last_interaction), etiquetas: aElementos(o.tags).map((t) => t.nombre) };
 }
 

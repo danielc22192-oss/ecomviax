@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";   // el menú muestra la campana de cada
 
 const OPCIONES = [
   ["/novedades", "Novedades", "El agente te muestra cada pedido con problemas, del más viejo al más nuevo"],
-  ["/mensajes", "Mensajes", "Plantillas de LucidBot, seguimiento y aprobaciones"],
+  ["/mensajes", "Mensajes", "Quién necesita atención, su conversación y las plantillas"],
   ["/casos", "Logística", "Novedades, retrasos y seguimiento de entregas"],
   ["/alertas", "Automatizaciones", "Reglas, alertas y avisos automáticos"],
   ["/integraciones", "Integraciones", "Dropi, Shopify y LucidBot"],

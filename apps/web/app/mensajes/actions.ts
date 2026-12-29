@@ -14,7 +14,7 @@ export async function proponerMensaje(formData: FormData) {
 export async function decidirMensaje(formData: FormData) {
   const supabase = await crearClienteServidor();
   const { error } = await supabase.rpc("decidir_accion", { p_accion: String(formData.get("accion") ?? ""), p_aprobar: formData.get("aprobar") === "true" });
-  redirect(error ? "/mensajes?error=1" : "/mensajes");
+  redirect(error ? "/mensajes?error=1" : "/mensajes?v=aprobaciones");
 }
 
 const FALLOS: Record<string, string> = {
@@ -32,5 +32,5 @@ export async function enviarPlantilla(_: unknown, formData: FormData): Promise<{
   });
   if (error) return { ok: false, texto: FALLOS[error.code] ?? "No se pudo enviar. Intenta de nuevo." };
   revalidatePath("/mensajes");
-  return { ok: true, texto: "Envío en camino. Mira el resultado en la pestaña Enviar plantilla." };
+  return { ok: true, texto: "Envío en camino. El resultado aparece en su conversación, en Mensajes." };
 }
