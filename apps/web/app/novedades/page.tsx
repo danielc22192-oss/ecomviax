@@ -31,7 +31,7 @@ export default async function Novedades() {
       <Menu activo="novedades" />
       <main className="contenido nov-pagina">
         {error ? <><h1>Novedades</h1><p role="alert" className="error">No pude leer tus novedades. Recarga la página en un momento.</p></>
-          : <AgenteNovedades novedades={novedades} total={count ?? novedades.length} pais={<g className="nov-pais">{DEPARTAMENTOS.map((d, i) => <path key={i} d={d} />)}</g>} />}
+          : <AgenteNovedades novedades={novedades} total={count ?? novedades.length} porApi={Boolean(process.env.RASTREO_17TRACK_KEY)} pais={<g className="nov-pais">{DEPARTAMENTOS.map((d, i) => <path key={i} d={d} />)}</g>} />}
       </main>
     </div>
   );

@@ -75,6 +75,10 @@
 .nov-recorrido { list-style: none; margin: 0; padding: 0; display: grid; gap: .3rem; font-size: .93rem; } .nov-recorrido time { display: inline-block; min-width: 74px; color: var(--suave); }
 .nov-pasos { display: flex; align-items: center; justify-content: space-between; gap: 12px; } .nov-pasos button { min-height: 46px; } .nov-pasos button:disabled { opacity: .4; cursor: default; }
 
+.nov-enlace { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 44px; }
+.nov-respuesta { border-color: rgba(157,186,255,.35); } .nov-respuesta .nov-recorrido { margin: .7rem 0; gap: .55rem; } .nov-respuesta .nov-recorrido li { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 10px; }
+.nov-rastreo .nov-boton:disabled { opacity: .7; cursor: progress; }
+
 /* Solo viaja Orbi: el resto de la página sigue viva durante el vuelo. */
 .nov-volando { view-transition-name: none; }
 ::view-transition { pointer-events: none; }

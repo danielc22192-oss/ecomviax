@@ -16,7 +16,7 @@ export function armarNovedades(filas: FilaNovedad[], porCliente: Map<string, { e
       cambio: p.actualizado_externo, dias: Math.max(0, Math.floor((Date.now() - Date.parse(p.creado_externo)) / 86_400_000)),
       entrega: p.huella_entrega, devolucion: p.huella_devolucion,
       cuenta: porCliente && p.telefono_hash ? cuentaCliente(porCliente.get(p.telefono_hash) ?? []) : null,
-      causa: causaNovedad(p.estado_externo, historial), historial: historial.slice(-6), lugar: ubicar(p.cliente_ciudad), rastreo: rastreoDe(p.transportadora),
+      causa: causaNovedad(p.estado_externo, historial), historial: historial.slice(-6), lugar: ubicar(p.cliente_ciudad), rastreo: rastreoDe(p.transportadora, p.guia),
     };
   });
 }
