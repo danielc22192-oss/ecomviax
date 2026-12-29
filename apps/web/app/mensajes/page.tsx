@@ -38,9 +38,9 @@ export default async function Mensajes({ searchParams }: { searchParams: Promise
         <div className="cabecera"><h1>{vista === "resumen" ? "Rendimiento y CRM" : vista === "aprobaciones" ? "Aprobaciones" : "Mensajes"}</h1>
           {vista !== "personas" && <p><Link href="/mensajes">Volver a Mensajes</Link></p>}</div>
         {vinculo?.estado === "error" && <p role="alert" className="error">La última lectura de LucidBot falló; estos datos pueden estar atrasados. Mira el detalle en <Link href="/integraciones">Integraciones</Link>.</p>}
-        {centro && (centro.vinculo ? <CentroMensajes gente={centro.gente} plantillas={centro.plantillas} inicial={FILTROS[v ?? ""] ?? "todas"} /> : <p className="suave">Vincula LucidBot en <Link href="/integraciones">Integraciones</Link>.</p>)}
+        {centro && (centro.vinculo ? <CentroMensajes gente={centro.gente} plantillas={centro.plantillas} inicial={FILTROS[v ?? ""] ?? "todas"} pulso={centro.pulso} hasta={centro.hasta} leido={centro.vinculo.ultima_sincronizacion ? fecha(centro.vinculo.ultima_sincronizacion) : null} /> : <p className="suave">Vincula LucidBot en <Link href="/integraciones">Integraciones</Link>.</p>)}
         {lucid && <section aria-label="Periodo"><Periodo p={p} ruta="/mensajes" extra={{ v: vista }} /></section>}
-        {vinculo?.ultima_sincronizacion && <p className="suave" style={{ marginTop: "1.2rem" }}>Datos leídos de LucidBot el {fecha(vinculo.ultima_sincronizacion)}.</p>}
+        {lucid && vinculo?.ultima_sincronizacion && <p className="suave" style={{ marginTop: "1.2rem" }}>Datos leídos de LucidBot el {fecha(vinculo.ultima_sincronizacion)}.</p>}
         {lucid && (
           <>
             <section aria-label="Resumen de LucidBot">

@@ -1,7 +1,8 @@
 "use server";
 import { createHash } from "node:crypto";
 import { crearClienteServidor } from "@/lib/supabase/server";
-import { conversacion, type Burbuja, type EnvioDe, type EventoBot, type OportunidadDe, type PedidoDe } from "@/lib/atencion";
+import { canalDe, conversacion, type Canal, type Burbuja, type EnvioDe, type EventoBot, type OportunidadDe, type PedidoDe } from "@/lib/atencion";
+import { nombreDe } from "@/lib/lucidbot";
 
 export interface Charla { burbujas: Burbuja[]; etiquetas: string[]; pedido: PedidoDe | null; chat: string | null; conTexto: boolean }
 
@@ -23,4 +24,12 @@ export async function abrirConversacion(id: string): Promise<Charla | null> {
   const burbujas = conversacion({ contacto: c, ops: (ops ?? []) as OportunidadDe[], envios: (envios ?? []) as unknown as EnvioDe[], eventos: (eventos ?? []) as EventoBot[], pedidos: ps });
   return { burbujas, etiquetas: c.etiquetas, pedido: ps[0] ?? null, conTexto: burbujas.some((b) => b.de === "cliente" && b.texto),
     chat: vinculo?.cuenta ? `https://panel.lucidbot.co/en/inbox?acc=${vinculo.cuenta}&id=${id}` : null };
+}
+
+/** Quién escribió después de `desde`, según lo último que se leyó de LucidBot. Lo consulta la pantalla abierta para encender el nexus. */
+export async function quienEscribio(desde: string): Promise<{ id: string; nombre: string; canal: Canal; cuando: string }[]> {
+  if (typeof desde !== "string" || Number.isNaN(Date.parse(desde))) return [];
+  const supabase = await crearClienteServidor();
+  const { data } = await supabase.from("lucidbot_contactos").select("id_externo, nombre, canal, ultima_interaccion").gt("ultima_interaccion", desde).order("ultima_interaccion").limit(20);
+  return (data ?? []).map((c) => ({ id: c.id_externo as string, nombre: nombreDe(c), canal: canalDe(c), cuando: c.ultima_interaccion as string }));
 }

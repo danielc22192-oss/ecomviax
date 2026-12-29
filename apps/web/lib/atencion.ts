@@ -53,7 +53,21 @@ export function enQueQuedo(c: Contacto, temas: Tema[], ahora = Date.now()): stri
   return `Atendido. El último mensaje fue nuestro${c.ultimo_enviado ? `, hace ${hace(c.ultimo_enviado, ahora)}` : ""}.`;
 }
 
-export interface Persona { id: string; nombre: string; nivel: Nivel; temas: Tema[]; frase: string; fuera24h: boolean }
+export type Canal = "whatsapp" | "messenger" | "instagram" | "otros";
+export const CANALES: Record<Canal, string> = { whatsapp: "WhatsApp", messenger: "Messenger", instagram: "Instagram", otros: "Otros canales" };
+/** Código de canal de LucidBot. Sin código, un id con forma de teléfono es WhatsApp; el resto no se adivina. */
+export const canalDe = (c: { id_externo: string; canal?: number | null }): Canal =>
+  c.canal === 5 ? "whatsapp" : c.canal === 0 ? "messenger" : c.canal === 10 ? "instagram" : c.canal == null && /^\d{10,13}$/.test(c.id_externo) ? "whatsapp" : "otros";
+
+/** Últimos contactos de los clientes, repartidos en `n` tramos iguales hasta ahora. */
+export function pulso(cs: Pick<Contacto, "ultima_interaccion">[], dias = 14, n = 56, ahora = Date.now()): number[] {
+  const r = Array<number>(n).fill(0), tramo = (dias * DIA) / n;
+  for (const c of cs) { const i = c.ultima_interaccion ? Math.floor((ahora - Date.parse(c.ultima_interaccion)) / tramo) : -1; if (i >= 0 && i < n) r[n - 1 - i]!++; }
+  return r;
+}
+
+/** `espera`: de 0 a 1, cuánto lleva esperando respuesta (1 = 7 días o más). */
+export interface Persona { id: string; nombre: string; nivel: Nivel; temas: Tema[]; frase: string; fuera24h: boolean; canal: Canal; espera: number }
 const PESO: Record<Nivel, number> = { rayo: 0, espera: 1, calma: 2 };
 /** Primero los rayos y, dentro de cada nivel, quien escribió hace menos: es a quien todavía se alcanza a atender. */
 export function personas(cs: Contacto[], ops: Oportunidad[], pedidoDe: (c: Contacto) => PedidoDe | null, ahora = Date.now()): Persona[] {
@@ -62,7 +76,8 @@ export function personas(cs: Contacto[], ops: Oportunidad[], pedidoDe: (c: Conta
   return cs.map((c) => {
     const temas = temasDe(c, por.get(c.id_externo) ?? [], pedidoDe(c), ahora);
     return { orden: Date.parse(c.actividad_en ?? "") || 0, p: { id: c.id_externo, nombre: nombreDe(c), temas, nivel: nivelDe(c, temas, ahora), frase: enQueQuedo(c, temas, ahora),
-      fuera24h: !c.ultima_interaccion || ahora - Date.parse(c.ultima_interaccion) > DIA } };
+      fuera24h: !c.ultima_interaccion || ahora - Date.parse(c.ultima_interaccion) > DIA,
+      canal: canalDe(c), espera: temas.includes("responder") ? Math.min(1, (ahora - Date.parse(c.ultima_interaccion!)) / RECIENTE) : 0 } };
   }).sort((a, b) => PESO[a.p.nivel] - PESO[b.p.nivel] || b.orden - a.orden).map((x) => x.p);
 }
 

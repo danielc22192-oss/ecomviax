@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { conversacion, enQueQuedo, familias, mensajeDe, nivelDe, personas, temasDe, type PedidoDe } from "./atencion.ts";
+import { canalDe, conversacion, enQueQuedo, familias, mensajeDe, nivelDe, personas, pulso, temasDe, type PedidoDe } from "./atencion.ts";
 import type { Contacto } from "./lucidbot.ts";
 
 const AHORA = Date.parse("2026-12-29T18:00:00Z"), antes = (h: number) => new Date(AHORA - h * 3600_000).toISOString();
@@ -38,4 +38,12 @@ test("solo se muestra texto que llegó; lo demás queda sin texto", () => {
 test("ninguna plantilla se pierde al agrupar", () => {
   const ps = ["Plantilla CON RECAUDO 1", "Mensaje oficina 2", "Mensaje inicial UpSell", "Mensaje dirección errornea", "Mensaje reparto"].map((nombre, i) => ({ id: String(i), nombre }));
   const f = familias(ps); assert.equal(f.flatMap((x) => x.plantillas).length, 5); assert.equal(f.at(-1)!.nombre, "Otras");
+});
+test("canal: manda el código de LucidBot; sin código solo se reconoce un teléfono", () => {
+  assert.equal(canalDe({ id_externo: "573000000001" }), "whatsapp"); assert.equal(canalDe({ id_externo: "1234567890123456" }), "otros");
+  assert.equal(canalDe({ id_externo: "1234567890123456", canal: 0 }), "messenger"); assert.equal(canalDe({ id_externo: "1", canal: 10 }), "instagram"); assert.equal(canalDe({ id_externo: "1", canal: 9 }), "otros");
+});
+test("el pulso pone cada contacto en su tramo e ignora lo viejo", () => {
+  const p = pulso([{ ultima_interaccion: antes(1) }, { ultima_interaccion: antes(7) }, { ultima_interaccion: antes(24 * 30) }, { ultima_interaccion: null }], 14, 56, AHORA);
+  assert.equal(p.length, 56); assert.equal(p[55], 1); assert.equal(p[54], 1); assert.equal(p.reduce((a, b) => a + b), 2);
 });

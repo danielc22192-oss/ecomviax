@@ -16,7 +16,7 @@ const SECCIONES: Enlace[] = [
   { id: "logistica", href: "/casos", texto: "Logística", corto: "Logística", d: "M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19.1a1.6 1.6 0 100-3.2 1.6 1.6 0 000 3.2zM17 19.1a1.6 1.6 0 100-3.2 1.6 1.6 0 000 3.2z" },
   { id: "automatizaciones", href: "/alertas", texto: "Automatizaciones", d: "M4 12a8 8 0 0113.7-5.7L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 01-13.7 5.7L4 15.5M4 20v-4.5h4.5" },
   { id: "novedades", href: "/novedades", texto: "Novedades", d: "M12 3v2M6 9a4 4 0 014-4h4a4 4 0 014 4v5a4 4 0 01-4 4h-4a4 4 0 01-4-4zM10 11v1.5M14 11v1.5M3 10.5v3M21 10.5v3M9.5 21h5" },
-  { id: "mensajes", href: "/mensajes", texto: "Mensajes", d: "M7 15.5a4.2 4.2 0 01-.5-8.4A5.8 5.8 0 0117.7 6.6a4.3 4.3 0 01-.4 8.6M12.8 11l-2.6 4.4h3.4L11 20" },
+  { id: "mensajes", href: "/mensajes", texto: "Mensajes", d: "M12 8.200a3.800 3.800 0 100 7.600 3.800 3.800 0 000-7.600zM4.600 15.400C2.400 12.700 5 8.600 9.800 6.300M19.400 8.600c2.200 2.700-.4 6.800-5.200 9.100M17.200 5.200h.01M6.800 18.800h.01" },
   { id: "integraciones", href: "/integraciones", texto: "Integraciones", d: "M9 7V3M15 7V3M7 7h10v4a5 5 0 01-10 0zM12 16v5" },
   { id: "mas", href: "/mas", texto: "Configuración", d: "M12 15a3 3 0 100-6 3 3 0 000 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4" },
 ];

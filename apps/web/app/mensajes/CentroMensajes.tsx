@@ -1,8 +1,10 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { TEMAS, URGENTES, type Familia, type Nivel, type Persona, type Tema } from "@/lib/atencion";
-import { iniciarTormenta, type Tormenta } from "@/lib/tormenta";
+import { CANALES, TEMAS, type Canal, type Familia, type Nivel, type Persona, type Tema } from "@/lib/atencion";
+import { iniciales } from "./comun";
+import { IconoCanal } from "./IconoCanal";
+import { Nexus } from "./Nexus";
 import { Telefono } from "./Telefono";
 import "./mensajes.css";
 
@@ -13,33 +15,32 @@ const GRUPOS: [string, Filtro[]][] = [
 ];
 const NOMBRE: Record<Filtro, string> = { todas: "Todas las personas", rayos: "Lo más urgente", ...TEMAS };
 const TANDA = 24;
-export const RAYO = "M13 2L5 13.5h5.5L9.5 22 19 9.5h-6z";
-export const iniciales = (n: string) => n.split(/\s+/).filter((x) => /\p{L}/u.test(x)).slice(0, 2).map((x) => x[0]!.toUpperCase()).join("") || "#";
 const pasa = (p: Persona, f: Filtro) => f === "todas" || (f === "rayos" ? p.nivel === "rayo" : p.temas.includes(f));
 const PASTILLA: Record<Nivel, string> = { rayo: "Atender ya", espera: "Pendiente", calma: "Al día" };
 
-export function CentroMensajes({ gente, plantillas, inicial }: { gente: Persona[]; plantillas: Familia[]; inicial: Filtro }) {
-  const [filtro, setFiltro] = useState<Filtro>(inicial), [q, setQ] = useState(""), [tope, setTope] = useState(TANDA), [abierta, setAbierta] = useState<string | null>(null);
+export function CentroMensajes({ gente, plantillas, inicial, pulso, hasta, leido }: { gente: Persona[]; plantillas: Familia[]; inicial: Filtro; pulso: number[]; hasta: string; leido: string | null }) {
+  const [filtro, setFiltro] = useState<Filtro>(inicial), [q, setQ] = useState(""), [tope, setTope] = useState(TANDA), [abierta, setAbierta] = useState<string | null>(null), [canal, setCanal] = useState<Canal | null>(null);
   const lista = useRef<HTMLElement>(null);
-  const b = q.trim().toLowerCase(), vistas = gente.filter((p) => pasa(p, filtro) && (!b || p.nombre.toLowerCase().includes(b)));
+  const b = q.trim().toLowerCase(), vistas = gente.filter((p) => pasa(p, filtro) && (!canal || p.canal === canal) && (!b || p.nombre.toLowerCase().includes(b)));
   const cuenta = (f: Filtro) => gente.reduce((a, p) => a + (pasa(p, f) ? 1 : 0), 0);
   const elegir = (f: Filtro) => { setFiltro(f); setTope(TANDA); setQ(""); };
   const sel = gente.find((p) => p.id === abierta) ?? null;
   return (
     <>
-      <NubeAtencion gente={gente} cuenta={cuenta} alAbrir={setAbierta}
-        alFiltrar={(f) => { elegir(f); lista.current?.scrollIntoView({ block: "start", behavior: document.documentElement.classList.contains("quieto") ? "auto" : "smooth" }); }} />
+      <Nexus gente={gente} cuantas={cuenta} pulso={pulso} hasta={hasta} leido={leido} canal={canal} alCanal={(c) => { setCanal(c); setTope(TANDA); }} alAbrir={setAbierta}
+        alFiltrar={(f) => { elegir(f); setCanal(null); lista.current?.scrollIntoView({ block: "start", behavior: document.documentElement.classList.contains("quieto") ? "auto" : "smooth" }); }} />
       <section ref={lista} className="msj-lista" aria-label="Personas">
         <div className="msj-barra">
           <Desplegable filtro={filtro} cuenta={cuenta} elegir={elegir} />
           <input type="search" placeholder="Buscar por nombre" aria-label="Buscar persona" value={q} onChange={(e) => { setQ(e.target.value); setTope(TANDA); }} />
         </div>
+        {canal && <p className="msj-solo"><IconoCanal c={canal} />Solo {CANALES[canal]}<button type="button" onClick={() => setCanal(null)}>Ver todos los canales</button></p>}
         <div className="msj-gente">
           {vistas.slice(0, tope).map((p) => (
-            <button key={p.id} type="button" className={`tarjeta msj-persona n-${p.nivel}`} aria-haspopup="dialog" onClick={() => setAbierta(p.id)}>
-              <span className="msj-cara" aria-hidden="true">{iniciales(p.nombre)}</span>
+            <button key={p.id} type="button" className={`msj-persona n-${p.nivel}`} aria-haspopup="dialog" onClick={() => setAbierta(p.id)}>
+              <span className="msj-cara" style={{ ["--e" as string]: p.espera }} aria-hidden="true">{iniciales(p.nombre)}<IconoCanal c={p.canal} /></span>
               <span className="msj-datos"><strong>{p.nombre}</strong><span className="suave">{p.frase}</span></span>
-              <span className="msj-pastilla">{p.nivel === "rayo" && <svg viewBox="0 0 24 24" aria-hidden="true"><path d={RAYO} /></svg>}{PASTILLA[p.nivel]}</span>
+              <span className="msj-pastilla">{PASTILLA[p.nivel]}</span>
             </button>
           ))}
         </div>
@@ -48,40 +49,6 @@ export function CentroMensajes({ gente, plantillas, inicial }: { gente: Persona[
       </section>
       <Telefono persona={sel} plantillas={plantillas} cerrar={() => setAbierta(null)} />
     </>
-  );
-}
-
-/** La nube: su fuerza sale de cuánta gente escribió y sigue esperando. Al tocarla cae un rayo y muestra las alertas. */
-function NubeAtencion({ gente, cuenta, alAbrir, alFiltrar }: { gente: Persona[]; cuenta: (f: Filtro) => number; alAbrir: (id: string) => void; alFiltrar: (f: Filtro) => void }) {
-  const [abierta, setAbierta] = useState(false), [sinGl, setSinGl] = useState(false);
-  const lienzo = useRef<HTMLCanvasElement>(null), t = useRef<Tormenta | null>(null);
-  const urgentes = cuenta("rayos"), carga = urgentes ? Math.min(1, .45 + urgentes / 25) : 0;
-  useEffect(() => {
-    const quieta = document.documentElement.classList.contains("quieto") || matchMedia("(prefers-reduced-motion: reduce)").matches;
-    t.current = lienzo.current && iniciarTormenta(lienzo.current, carga, quieta, () => setSinGl(true));
-    setSinGl(!t.current);
-    return () => { t.current?.parar(); t.current = null; };
-  }, [carga]);
-  const alertas = URGENTES.map((x) => ({ x, n: cuenta(x) })).filter((a) => a.n), primeras = gente.filter((p) => p.nivel === "rayo").slice(0, 4);
-  return (
-    <section className={`msj-cielo${abierta ? " abierta" : ""}${urgentes ? " hay" : ""}`} aria-label="Nube de atención">
-      <button type="button" className="msj-nube" aria-expanded={abierta} aria-controls="msj-alertas" onClick={() => { setAbierta((a) => !a); t.current?.golpe(); }}>
-        <canvas ref={lienzo} aria-hidden="true" className={sinGl ? "sin-gl" : undefined} />
-        <span className="msj-cifra"><b>{urgentes || "Todo en calma"}</b>
-          <span>{urgentes ? (urgentes === 1 ? "persona necesita que la atiendas ya" : "personas necesitan que las atiendas ya") : "Nadie está esperando una respuesta urgente"}</span>
-          <small>{abierta ? "Cerrar" : "Ver qué está pasando"}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg></small></span>
-      </button>
-      <div id="msj-alertas" className="msj-alertas" hidden={!abierta}>
-        {alertas.length > 0 ? <div className="msj-causas">
-          {alertas.map(({ x, n }) => <button key={x} type="button" onClick={() => alFiltrar(x)}><b>{n}</b><span>{TEMAS[x]}</span></button>)}
-        </div> : <p className="suave">No hay alertas ahora.</p>}
-        {primeras.length > 0 && <ul>
-          {primeras.map((p) => <li key={p.id}><button type="button" aria-haspopup="dialog" onClick={() => alAbrir(p.id)}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={RAYO} /></svg><span><strong>{p.nombre}</strong><span className="suave">{p.frase}</span></span><i aria-hidden="true">›</i></button></li>)}
-        </ul>}
-        {urgentes > primeras.length && <button type="button" className="secundario" onClick={() => alFiltrar("rayos")}>Ver las {urgentes}</button>}
-      </div>
-    </section>
   );
 }
 

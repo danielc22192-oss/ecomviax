@@ -155,7 +155,7 @@ export function iniciarUniverso(canvas, { alListo = () => {}, alRendirse = () =>
   // En el Dashboard (que tiene [data-planeta]) se ve un poco más; en las demás páginas queda muy tenue para no estorbar la lectura.
   function destino() {
     const lado = ancho > 1000 ? 232 : ancho > 760 ? 76 : 0, w = ancho - lado, enInicio = !!document.querySelector("[data-planeta]");
-    return { x: lado + w / 2, y: alto * (ancho > 760 ? 0.44 : 0.4), r: Math.min(w, alto) * (ancho > 760 ? 0.24 : 0.235), b: (enInicio ? 0.9 : 0.34) * (ancho > 760 ? 1 : 0.85) };
+    return { x: lado + w / 2, y: alto * (ancho > 760 ? 0.44 : 0.4), r: Math.min(w, alto) * (ancho > 760 ? 0.24 : 0.235), b: document.querySelector("[data-nexo]") ? 0 : (enInicio ? 0.9 : 0.34) * (ancho > 760 ? 1 : 0.85) };
   }
 
   function dibujar(dt) {

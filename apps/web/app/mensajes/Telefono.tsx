@@ -1,8 +1,8 @@
 "use client";
 import { Fragment, useEffect, useRef, useState, useTransition } from "react";
-import { familiaPara, TEMAS, type Burbuja, type Familia, type Persona, type Tema } from "@/lib/atencion";
+import { CANALES, familiaPara, TEMAS, type Burbuja, type Familia, type Persona, type Tema } from "@/lib/atencion";
 import { enviarPlantilla } from "./actions";
-import { iniciales } from "./CentroMensajes";
+import { iniciales } from "./comun";
 import { abrirConversacion, type Charla } from "./conversacion";
 
 const f = (v: string, o: Intl.DateTimeFormatOptions) => new Date(v).toLocaleString("es-CO", { timeZone: "America/Bogota", ...o });
@@ -47,8 +47,8 @@ function Interior({ p, plantillas, cerrar }: { p: Persona; plantillas: Familia[]
       <div className="tel-marco">
         <header>
           <button type="button" className="tel-volver" onClick={cerrar} aria-label="Cerrar conversación"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
-          <span className="msj-cara" aria-hidden="true">{iniciales(p.nombre)}</span>
-          <div><h2 id="tel-nombre">{p.nombre}</h2><p>WhatsApp con LucidBot</p></div>
+          <span className="msj-cara" style={{ ["--e" as string]: p.espera }} aria-hidden="true">{iniciales(p.nombre)}</span>
+          <div><h2 id="tel-nombre">{p.nombre}</h2><p>{p.canal === "otros" ? "LucidBot" : `${CANALES[p.canal]} con LucidBot`}</p></div>
         </header>
         <div className="tel-chat" ref={fondo} tabIndex={0} role="log" aria-label="Conversación" aria-busy={charla === null}>
           {charla === null && <><i className="tel-hueso" /><i className="tel-hueso mio" /><i className="tel-hueso" /></>}
@@ -92,7 +92,8 @@ function Plantillas({ p, familias, alEnviar, cerrar }: { p: Persona; familias: F
       {r ? <><p role={r.ok ? "status" : "alert"} className={r.ok ? undefined : "error"}>{r.ok ? "En camino. El resultado aparece arriba en la conversación." : r.texto}</p><button type="button" className="secundario" onClick={() => { setR(null); setElegida(null); }}>Elegir otra</button></>
         : elegida ? <>
           <p>Le llegará a <b>{p.nombre}</b>. Es un mensaje real y no se puede deshacer.</p>
-          {p.fuera24h && <p className="suave">No escribe hace más de 24 horas: WhatsApp solo entrega plantillas aprobadas por Meta, y Meta puede cobrarlas.</p>}
+          {p.canal !== "whatsapp" && <p className="suave">Esta persona no escribe por WhatsApp: su canal puede rechazar la plantilla.</p>}
+          {p.fuera24h && p.canal === "whatsapp" && <p className="suave">No escribe hace más de 24 horas: WhatsApp solo entrega plantillas aprobadas por Meta, y Meta puede cobrarlas.</p>}
           <div className="acciones"><button type="button" onClick={enviar} disabled={enviando}>{enviando ? "Enviando…" : "Sí, enviar ahora"}</button><button type="button" className="secundario" disabled={enviando} onClick={() => setElegida(null)}>Volver</button></div>
         </> : familias.map((x) => (
           <div key={x.nombre} className="tel-familia">
