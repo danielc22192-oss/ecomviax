@@ -59,3 +59,8 @@ Orden del Dashboard (`/`): saludo en nube y estado en línea, rendimiento comerc
 - **Huella**: pedidos, entregas y devoluciones se cuentan en la propia tienda con el hash del teléfono. Los porcentajes son los de Dropi, que no entrega cantidades.
 - **Rastrear** (`lib/rastreo.ts`, `app/novedades/actions.ts`): API oficial de 17TRACK v2.4, que lee Envía, Interrapidísimo, Coordinadora, Veloces y TCC. La clave va solo en la variable secreta `RASTREO_17TRACK_KEY` del servicio web (Vercel). Salen únicamente la guía y el código de la transportadora. Se consulta solo al tocar el botón: registrar una guía gasta 1 cupo, una vez; volver a consultarla no. Las cuentas nuevas reciben 200 cupos gratis una sola vez (regla de 17TRACK desde el 7-ene-2026).
 - **Sin la clave**, el botón abre la página pública de la transportadora: Coordinadora con la guía puesta; en Envía e Interrapidísimo se copia para pegarla.
+
+## Modo claro (29-dic-2026)
+- Botón de sol y luna junto a la campana (y en el inicio de sesión). La elección se guarda en el navegador (`ecomvia-tema`) y un guion corto en el `<head>` la aplica antes de pintar, sin destello. Oscuro sigue siendo el predeterminado.
+- Los colores se escriben `light-dark(claro, oscuro)`; el tema lo decide `color-scheme` (`:root[data-tema="claro"]`). Lógica en `apps/web/lib/tema.ts` y `_componentes/Tema.tsx`.
+- Las escenas 3D (fondo y nexus) están pintadas sobre negro: en claro se invierten y se les devuelve el tono con un filtro, así no hubo que duplicar los shaders. El celular de las conversaciones usa los colores claros de WhatsApp.

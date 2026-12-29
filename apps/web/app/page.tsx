@@ -135,7 +135,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
             <div className="cifra-g"><span className="suave">Vendido en Dropi</span><strong>{pesos(vendidoDropi)}</strong><span className="suave">{total - cancelados} pedidos</span></div>
           </div>
           <p className="suave">{total ? `Efectivo (sin devueltos ni cancelados): ${pesos(totalVentas)} · Ticket promedio ${pesos(Math.round(vendidoDropi / Math.max(1, total - cancelados)))}` : ""}</p>
-          <div className="grafico-orb"><Grafica id="g-ventas" color="#9DBAFF" texto="Ventas por día" datos={serie(pedidos, (x) => ventas([x]))} /></div>
+          <div className="grafico-orb"><Grafica id="g-ventas" color="var(--linea)" texto="Ventas por día" datos={serie(pedidos, (x) => ventas([x]))} /></div>
           <p className="suave pie-graf">{conLinea ? `Del ${p.desde} al ${p.hasta}, por fecha de compra.` : "Periodo de más de un año: elige uno más corto para ver la línea."}</p>
         </section>
 
@@ -157,7 +157,7 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
         <section className="panel kpis-orb kpis-dos aparece" style={{ ["--i" as string]: 4 }} aria-label="Cancelación y devolución">
           {tasas.map((k, i) => (
             <div key={k.t} className="kpi-orb"><span>{k.t}</span><strong>{k.v}</strong><em className={k.malo ? "malo" : undefined}>{k.d}</em>
-              <Grafica id={`k${i}`} color="#5F8CFF" texto={`${k.t} por día`} datos={k.s} /></div>
+              <Grafica id={`k${i}`} color="var(--linea-2)" texto={`${k.t} por día`} datos={k.s} /></div>
           ))}
         </section>
 

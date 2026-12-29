@@ -135,7 +135,7 @@ export default async function Operacion({ searchParams }: { searchParams: Promis
         <section className="panel kpis-orb aparece" style={{ ["--i" as string]: 5 }} aria-label="Indicadores operativos">
           {kpis.map((k, i) => (
             <div key={k.t} className="kpi-orb"><span>{k.t}</span><strong>{k.v}</strong><em className={k.malo ? "malo" : undefined}>{k.d}</em>
-              <Grafica id={`k${i}`} color="#5F8CFF" texto={`${k.t} por día`} datos={k.s} /></div>
+              <Grafica id={`k${i}`} color="var(--linea-2)" texto={`${k.t} por día`} datos={k.s} /></div>
           ))}
           <div className="kpi-orb"><span>Rendimiento logístico</span>
             <div className="aro-orb">
@@ -162,7 +162,7 @@ export default async function Operacion({ searchParams }: { searchParams: Promis
           <section className="panel c7" aria-labelledby="h-com">
             <h2 id="h-com">Rendimiento comercial <small>Ventas por día</small></h2>
             <div className="cifra-g"><strong>{pesos(totalVentas)}</strong><span className="suave">{total ? `Ticket promedio ${pesos(Math.round(totalVentas / Math.max(1, total - cancelados)))}` : ""}</span></div>
-            <div className="grafico-orb"><Grafica id="g-ventas" color="#9DBAFF" texto="Ventas por día" datos={serie(pedidos, (x) => ventas([x]))} /></div>
+            <div className="grafico-orb"><Grafica id="g-ventas" color="var(--linea)" texto="Ventas por día" datos={serie(pedidos, (x) => ventas([x]))} /></div>
             <p className="suave pie-graf">{conLinea ? `Del ${p.desde} al ${p.hasta}, por fecha de compra.` : "Periodo de más de un año: elige uno más corto para ver la línea."}</p>
           </section>
 

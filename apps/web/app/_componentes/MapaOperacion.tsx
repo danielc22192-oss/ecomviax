@@ -21,8 +21,8 @@ export function MapaOperacion({ puntos, grande = false }: { puntos: PuntoMapa[];
       <defs>
         <radialGradient id="halo-azul"><stop offset="0" stopColor="#5f8cff" stopOpacity=".6" /><stop offset="1" stopColor="#5f8cff" stopOpacity="0" /></radialGradient>
         <radialGradient id="halo"><stop offset="0" stopColor="#ff5d5d" stopOpacity=".55" /><stop offset="1" stopColor="#ff5d5d" stopOpacity="0" /></radialGradient>
-        <linearGradient id="relleno" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#9dbaff" stopOpacity=".16" /><stop offset="1" stopColor="#2f55c8" stopOpacity=".05" /></linearGradient>
-        <pattern id="trama" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#9dbaff" fillOpacity=".34" /></pattern>
+        <linearGradient id="relleno" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--linea)" stopOpacity=".16" /><stop offset="1" stopColor="#2f55c8" stopOpacity=".05" /></linearGradient>
+        <pattern id="trama" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="var(--linea)" fillOpacity=".34" /></pattern>
         <filter id="brillo" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="7" /></filter>
       </defs>
       <g className="mapa-brillo" filter="url(#brillo)">{DEPARTAMENTOS.map((d, i) => <path key={i} d={d} />)}</g>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Campana } from "./Campana";
+import { Tema } from "./Tema";
 
 type Activo = "inicio" | "operacion" | "pedidos" | "logistica" | "automatizaciones" | "novedades" | "mensajes" | "integraciones" | "mas";
 type Enlace = { id: Activo; href: string; texto: string; corto?: string; d: string };
@@ -26,7 +27,7 @@ const MAS = "M5 12h.01M12 12h.01M19 12h.01";
 function Marca() {
   return (
     <Link href="/" className="marca" aria-label="ECOMVIAX, inicio">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="8" className="marca-planeta" /><ellipse cx="16" cy="16" rx="14.5" ry="5.2" transform="rotate(-24 16 16)" className="marca-orbita" /><circle cx="28.2" cy="11" r="1.6" fill="#fff" /></svg>
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="8" className="marca-planeta" /><ellipse cx="16" cy="16" rx="14.5" ry="5.2" transform="rotate(-24 16 16)" className="marca-orbita" /><circle cx="28.2" cy="11" r="1.6" className="marca-luna" /></svg>
       <span><b>ECOMVIAX</b><small>Orbital Intelligence</small></span>
     </Link>
   );
@@ -44,7 +45,7 @@ export function Menu({ activo }: { activo: Activo }) {
           ))}
         </nav>
       </aside>
-      <div className="barra-campana"><Marca /><Campana /></div>
+      <div className="barra-campana"><Marca /><Tema /><Campana /></div>
       <nav className="menu" aria-label="Navegación">
         {SECCIONES.filter((e) => EN_CELULAR.includes(e.id)).map((e) => (
           <Link key={e.id} href={e.href} aria-current={activo === e.id ? "page" : undefined}>{icono(e.d)}<span>{e.corto ?? e.texto}</span></Link>
