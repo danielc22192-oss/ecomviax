@@ -49,3 +49,12 @@ El planeta del fondo pasó de ser solo puntos a una Tierra de noche más real: o
 ## Ajuste del 27 de diciembre: nuevo Dashboard y página Operación
 
 Orden del Dashboard (`/`): saludo en nube y estado en línea, rendimiento comercial, las tres acciones (Responder, Resolver, Avisar), tasas de devolución y cancelación, Shopify contra Dropi, flujo logístico y el mapa de Colombia (grande, con puntos azules más grandes para las ciudades que operan y rojos más pequeños para las que tienen problemas). Todo lo demás que tenía el Dashboard (indicadores completos, estado de pedidos, alertas, automatizaciones, actividad reciente) pasó a la página nueva **Operación** (`/operacion`). Menú del celular: Inicio, Operación, Pedidos, Mensajes y Más. Solo cambia la organización y el diseño: no se tocó ninguna conexión, tabla ni dato.
+
+### Novedades (29 de diciembre de 2026)
+- Página `/novedades`, en el menú justo encima de "Inteligencia artificial" (en celular, dentro de Más, encima de Mensajes). "Analítica" sale del menú; la página `/resumen` sigue existiendo, sin enlace.
+- **Orbi** (`app/novedades/Orbi.tsx`) es un personaje propio en SVG. Saluda con el total y, al abrir una novedad, vuela hasta el mapa (View Transitions) y lo proyecta. No usa IA: sus textos son reglas fijas. Con "reducir movimiento" o la animación apagada queda quieto.
+- **Lista**: pedidos en estado `novedad`, del más viejo al más nuevo según la fecha del pedido (máximo 300).
+- **Causa** (`lib/novedades.ts`): si el estado de Dropi la dice, se muestra como "Causa"; si se deduce del recorrido, como "Posible causa". Con "NOVEDAD" a secas Dropi no entrega el motivo.
+- **Mapa** (`lib/ubicar.ts`, `lib/municipios.ts`): municipios de GeoNames (CC BY 4.0), proyectados al mapa del Dashboard. Si el nombre existe en varios departamentos no se adivina: se marcan todos los posibles sin rellenar.
+- **Huella**: pedidos, entregas y devoluciones se cuentan en la propia tienda con el hash del teléfono. Los porcentajes son los de Dropi, que no entrega cantidades.
+- **Rastrear**: copia la guía y abre la página pública de Coordinadora, Interrapidísimo o Envía. Traer el rastreo dentro de ECOMVIAX exige credenciales de cada transportadora o un agregador; no está hecho.
