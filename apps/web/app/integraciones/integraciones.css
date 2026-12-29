@@ -1,0 +1,9 @@
+.integ { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.integ-tarjeta { margin: 0; display: flex; flex-direction: column; } .integ-tarjeta p { margin: .7rem 0 0; }
+.integ-tarjeta header { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; } .integ-tarjeta header > div { flex: 1; min-width: 120px; } .integ-tarjeta h3 { margin: 0; font-size: 1.15rem; } .integ-tarjeta header .suave { font-size: .9rem; }
+.integ-logo { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: rgba(255,255,255,.055); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); flex: none; } .integ-logo img { object-fit: contain; } .integ-logo b { font-size: 1.35rem; letter-spacing: -.04em; }
+.integ-estado { display: inline-flex; align-items: center; gap: .45rem; font-size: .86rem; } .integ-estado::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.integ-ok { color: var(--ok); } .integ-espera { color: var(--ambar); } .integ-falla { color: var(--error); } .integ-no { color: var(--suave); }
+.integ-cifras { display: flex; gap: 1.8rem; margin: 1rem 0 0; } .integ-cifras div { display: grid; } .integ-cifras dd { margin: 0; font-size: 1.4rem; font-weight: 600; } .integ-cifras dt { color: var(--suave); font-size: .85rem; }
+.integ-acciones { display: flex; align-items: center; gap: .75rem 1.1rem; flex-wrap: wrap; margin-top: auto; padding-top: 1.1rem; } .integ-acciones:empty { display: none; } .integ-acciones a { display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-width: 900px) { .integ { grid-template-columns: minmax(0, 1fr); } }

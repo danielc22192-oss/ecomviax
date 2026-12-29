@@ -1,6 +1,9 @@
+import type { ReactNode } from "react";
 import { crearClienteServidor } from "@/lib/supabase/server";
 import { Menu } from "../_componentes/Menu";
 import { vincularLucidbot } from "./lucidbot/actions";
+import { ProbarLucidSales } from "./ProbarLucidSales";
+import "./integraciones.css";
 import { activarLecturaReal, conectarDropi, desconectarDropi } from "./dropi/actions";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +19,17 @@ const MENSAJES: Record<string, string> = {
   sin_dropi: "Primero conecta Dropi.",
   sin_renovable: "Dropi no entregó un permiso renovable. Pídele a soporte de Dropi revisar la integración.",
 };
+type Tono = "ok" | "espera" | "falla" | "no";
+function Tarjeta({ logo, nombre, para, estado, tono, children }: { logo?: string; nombre: string; para: string; estado: string; tono: Tono; children: ReactNode }) {
+  return (
+    <section className="tarjeta integ-tarjeta">
+      <header><span className="integ-logo">{logo ? <img src={`/logos/${logo}.png`} alt="" width={36} height={36} /> : <b aria-hidden="true">17</b>}</span>
+        <div><h3>{nombre}</h3><span className="suave">{para}</span></div><span className={`integ-estado integ-${tono}`}>{estado}</span></header>
+      {children}
+    </section>
+  );
+}
+
 const fecha = (v: string) => new Date(v).toLocaleString("es-CO", { timeZone: "America/Bogota", dateStyle: "medium", timeStyle: "short" });
 
 export default async function Integraciones({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string; desconectado?: string; real?: string; lucid?: string }> }) {
@@ -26,9 +40,7 @@ export default async function Integraciones({ searchParams }: { searchParams: Pr
   const { data: conexion } = await supabase.from("conexiones").select("modo").eq("proveedor", "dropi").maybeSingle();
   const lecturaReal = conexion?.modo === "real";
 
-  const { data: vinculo } = await supabase.from("lucidbot_vinculo").select("estado, ultima_sincronizacion, ultimo_error, etiquetas, flujos, campos, oportunidades, contactos, contactos_pendientes").maybeSingle();
-  const { count: avisos } = await supabase.from("lucidbot_eventos").select("id", { count: "exact", head: true });
-  const { data: ultimo } = await supabase.from("lucidbot_eventos").select("recibido_en").order("recibido_en", { ascending: false }).limit(1).maybeSingle();
+  const { data: vinculo } = await supabase.from("lucidbot_vinculo").select("estado, ultima_sincronizacion, ultimo_error, flujos, oportunidades, contactos, contactos_pendientes").maybeSingle();
 
   const { count: pedidosShopify } = await supabase.from("pedidos_shopify").select("id", { count: "exact", head: true });
 
@@ -44,55 +56,43 @@ export default async function Integraciones({ searchParams }: { searchParams: Pr
         {lucid === "permiso" && <p role="alert" className="error">Solo el propietario o un administrador puede vincular LucidBot.</p>}
         {error && <p role="alert" className="error">{MENSAJES[error] ?? "No se pudo completar la conexión."}</p>}
 
-        <section className="tarjeta">
-          <strong>Dropi</strong> <span className="suave">· Pedidos y logística</span>
-          <p style={{ margin: ".5rem 0" }}>
-            Estado: {conectada ? <b>Conectada</b> : "no conectada"}
-            {conectada && dropi?.conectada_en ? <span className="suave"> · desde {fecha(dropi.conectada_en)}</span> : null}
-          </p>
-          <p className="suave" style={{ margin: ".25rem 0 .75rem" }}>
-            Permiso: <b>solo lectura de pedidos</b> ({dropi?.alcance ?? "read:orders"}). Inicias sesión en Dropi, no compartes tu contraseña con ECOMVIAX, y el permiso se guarda cifrado.
-          </p>
-          {conectada && (
-            <p style={{ margin: ".25rem 0 .75rem" }}>
-              Pedidos reales: {lecturaReal ? <b>lectura activa (se actualiza cada 10 minutos)</b> : "aún no se leen"}
-            </p>
-          )}
-          {conectada ? (
-            <div style={{ display: "flex", gap: ".75rem", flexWrap: "wrap" }}>
-              {!lecturaReal && <form action={activarLecturaReal}><button type="submit">Activar lectura real de pedidos</button></form>}
-              <form action={desconectarDropi}><button type="submit" className="peligro">Desconectar Dropi</button></form>
+        <h2>Pedidos y ventas</h2>
+        <div className="integ">
+          <Tarjeta logo="dropi" nombre="Dropi" para="Pedidos, guías y logística" estado={conectada ? lecturaReal ? "Conectada" : "Falta activar la lectura" : "Sin conectar"} tono={conectada ? lecturaReal ? "ok" : "espera" : "no"}>
+            <p>{lecturaReal ? "Lee tus pedidos cada 10 minutos." : conectada ? "El permiso está listo. Activa la lectura para traer tus pedidos." : "Inicias sesión en Dropi y das permiso para leer tus pedidos."}</p>
+            <p className="suave">Permiso de solo lectura ({dropi?.alcance ?? "read:orders"}), guardado cifrado.{conectada && dropi?.conectada_en ? ` Desde ${fecha(dropi.conectada_en)}.` : ""}</p>
+            <div className="integ-acciones">
+              {!conectada && <form action={conectarDropi}><button type="submit">Conectar Dropi</button></form>}
+              {conectada && !lecturaReal && <form action={activarLecturaReal}><button type="submit">Activar lectura real de pedidos</button></form>}
+              {conectada && <form action={desconectarDropi}><button type="submit" className="peligro">Desconectar Dropi</button></form>}
             </div>
-          ) : (
-            <form action={conectarDropi}><button type="submit">Conectar Dropi</button></form>
-          )}
-        </section>
+          </Tarjeta>
+          <Tarjeta logo="shopify" nombre="Shopify" para="Tu tienda" estado={pedidosShopify ? "Conectada" : "Sin pedidos leídos"} tono={pedidosShopify ? "ok" : "espera"}>
+            <p>{pedidosShopify ? `${pedidosShopify.toLocaleString("es-CO")} pedidos leídos y cruzados con Dropi.` : "Todavía no se ha leído ningún pedido."}</p>
+          </Tarjeta>
+        </div>
 
-        {[{ nombre: "Shopify", detalle: "Tienda y pedidos" }].map((i) => (
-          <section key={i.nombre} className="tarjeta">
-            <strong>{i.nombre}</strong> <span className="suave">· {i.detalle}</span>
-            <p style={{ margin: ".25rem 0 0" }}>Estado: {pedidosShopify ? <b>Lectura activa</b> : "sin pedidos leídos todavía"}</p>
-          </section>
-        ))}
+        <h2>Mensajes y confirmación</h2>
+        <div className="integ">
+          <Tarjeta logo="lucidbot" nombre="LucidBot" para="WhatsApp con tus clientes" estado={!vinculo ? "Sin vincular" : vinculo.estado === "ok" ? "Conectado" : vinculo.estado === "error" ? "Falló la última lectura" : "Esperando la primera lectura"} tono={!vinculo ? "no" : vinculo.estado === "ok" ? "ok" : vinculo.estado === "error" ? "falla" : "espera"}>
+            {vinculo?.estado === "error" && <p className="error">{vinculo.ultimo_error}</p>}
+            {vinculo && <dl className="integ-cifras"><div><dd>{vinculo.contactos}</dd><dt>contactos{vinculo.contactos_pendientes ? ` (${vinculo.contactos_pendientes} por leer)` : ""}</dt></div><div><dd>{vinculo.oportunidades}</dd><dt>en el CRM</dt></div><div><dd>{vinculo.flujos}</dd><dt>flujos</dt></div></dl>}
+            <p className="suave">Lee cada 10 minutos el CRM, las etiquetas y la hora del último mensaje. El texto del último mensaje solo se lee de los clientes por confirmar. Nada se envía sin tu clic.{vinculo?.ultima_sincronizacion ? ` Última lectura: ${fecha(vinculo.ultima_sincronizacion)}.` : ""}</p>
+            <div className="integ-acciones"><form action={vincularLucidbot}><button type="submit">{vinculo ? "Sincronizar ahora" : "Vincular LucidBot"}</button></form></div>
+          </Tarjeta>
+          <Tarjeta logo="lucidsales" nombre="Lucid Sales" para="Subida de pedidos y plantillas" estado={process.env.LUCIDSALES_API_KEY ? "Clave guardada" : "Falta la clave"} tono={process.env.LUCIDSALES_API_KEY ? "ok" : "espera"}>
+            <p>Si un pedido se subió o falló al subir ya lo ves en Logística, porque LucidBot lo avisa.</p>
+            <p className="suave">Su API oficial deja leer productos y cambiar pedidos. No deja leer pedidos ni enviar plantillas: eso se hace en su panel.</p>
+            <div className="integ-acciones">{process.env.LUCIDSALES_API_KEY && <ProbarLucidSales />}<a href="https://panel.lucidsales.co/pedidos" target="_blank" rel="noopener noreferrer">Abrir Lucid Sales ↗</a></div>
+          </Tarjeta>
+        </div>
 
-        <section className="tarjeta">
-          <strong>LucidBot</strong> <span className="suave">· Mensajería con clientes (WhatsApp)</span>
-          <p style={{ margin: ".5rem 0" }}>
-            Estado: {!vinculo ? "no vinculado" : vinculo.estado === "ok" ? <b>Vinculado y sincronizado</b> : vinculo.estado === "error" ? <b>Vinculado, con error en la última lectura</b> : <b>Vinculado, esperando la primera lectura</b>}
-            {vinculo?.ultima_sincronizacion ? <span className="suave"> · última lectura {fecha(vinculo.ultima_sincronizacion)}</span> : null}
-          </p>
-          {vinculo?.estado === "error" && <p className="error" style={{ margin: ".25rem 0" }}>{vinculo.ultimo_error}</p>}
-          <p className="suave" style={{ margin: ".25rem 0 .75rem" }}>
-            Permiso: <b>solo lectura</b>. ECOMVIAX lee cada 10 minutos etiquetas, flujos, campos, el CRM y la hora del último mensaje de cada contacto; no lee el texto de los chats ni envía nada a tus clientes.
-          </p>
-          {vinculo && (
-            <p style={{ margin: ".25rem 0 .75rem" }}>
-              Etiquetas: <b>{vinculo.etiquetas}</b> · Flujos: <b>{vinculo.flujos}</b> · Campos: <b>{vinculo.campos}</b> · Oportunidades del CRM: <b>{vinculo.oportunidades}</b> · Contactos: <b>{vinculo.contactos}</b>{vinculo.contactos_pendientes ? ` (faltan ${vinculo.contactos_pendientes})` : ""} · Avisos recibidos: <b>{avisos ?? 0}</b>
-              {ultimo?.recibido_en ? <span className="suave"> (último {fecha(ultimo.recibido_en)})</span> : null}
-            </p>
-          )}
-          <form action={vincularLucidbot}><button type="submit">{vinculo ? "Sincronizar ahora" : "Vincular LucidBot"}</button></form>
-        </section>
+        <h2>Rastreo de guías</h2>
+        <div className="integ">
+          <Tarjeta nombre="17TRACK" para="Seguimiento de las transportadoras" estado={process.env.RASTREO_17TRACK_KEY ? "Clave guardada" : "Falta la clave"} tono={process.env.RASTREO_17TRACK_KEY ? "ok" : "espera"}>
+            <p>{process.env.RASTREO_17TRACK_KEY ? "El recorrido de cada guía se ve dentro de Novedades." : "Mientras tanto, Novedades abre la página de cada transportadora."}</p>
+          </Tarjeta>
+        </div>
       </main>
     </div>
   );
