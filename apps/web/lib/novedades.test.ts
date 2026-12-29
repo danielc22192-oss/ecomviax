@@ -24,9 +24,9 @@ test("cuenta del cliente", () => {
     { total: 5, entregados: 2, devueltos: 1, cancelados: 1, enCurso: 1 });
 });
 test("rastreo solo para transportadoras con página verificada", () => {
-  assert.equal(rastreoDe("coordinadora")?.nombre, "Coordinadora");
-  assert.equal(rastreoDe("VELOCES"), null);
-  assert.equal(rastreoDe(null), null);
+  assert.equal(rastreoDe("coordinadora", "123")?.url.endsWith("?guia=123"), true);
+  assert.equal(rastreoDe("VELOCES", "1"), null);
+  assert.equal(rastreoDe(null, null), null);
 });
 test("ubicar no adivina entre municipios con el mismo nombre", () => {
   const sa = ubicar("San Andres");

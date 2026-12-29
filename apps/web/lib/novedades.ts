@@ -57,13 +57,16 @@ export function causaNovedad(estado: string | null, historial: PasoHistorial[] =
   };
 }
 
-/** Páginas públicas de rastreo de cada transportadora: se pega la guía, sin iniciar sesión. */
-const RASTREO: Record<string, { nombre: string; url: string }> = {
-  COORDINADORA: { nombre: "Coordinadora", url: "https://coordinadora.com/rastreo/rastreo-de-guia/" },
-  INTERRAPIDISIMO: { nombre: "Interrapidísimo", url: "https://interrapidisimo.com/sigue-tu-envio/" },
-  ENVIA: { nombre: "Envía", url: "https://envia.co/" },
+/** Páginas públicas de rastreo de cada transportadora, revisadas el 29-dic-2026. Coordinadora recibe la guía en el enlace; en las otras se pega. */
+const RASTREO: Record<string, { nombre: string; url: string; conGuia?: boolean }> = {
+  COORDINADORA: { nombre: "Coordinadora", url: "https://coordinadora.com/rastreo/rastreo-de-guia/detalle-de-rastreo-de-guia/?guia=", conGuia: true },
+  INTERRAPIDISIMO: { nombre: "Interrapidísimo", url: "https://siguetuenvio.interrapidisimo.com/principal/" },
+  ENVIA: { nombre: "Envía", url: "https://envia.co/rastreo" },
 };
-export const rastreoDe = (transportadora: string | null) => RASTREO[(transportadora ?? "").trim().toUpperCase()] ?? null;
+export function rastreoDe(transportadora: string | null, guia: string | null) {
+  const r = RASTREO[(transportadora ?? "").trim().toUpperCase()];
+  return r ? { nombre: r.nombre, url: r.conGuia ? r.url + encodeURIComponent(guia ?? "") : r.url, conGuia: Boolean(r.conGuia) } : null;
+}
 
 /** Cuántos pedidos ha hecho este comprador en la tienda y cómo terminaron. */
 export function cuentaCliente(ps: { estado: string }[]) {

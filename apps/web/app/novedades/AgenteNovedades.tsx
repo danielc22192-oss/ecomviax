@@ -1,17 +1,19 @@
 "use client";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import type { Causa, CuentaCliente, PasoHistorial } from "@/lib/novedades";
 import type { Ubicacion } from "@/lib/ubicar";
 import { Huella } from "../_componentes/Huella";
 import { LOGOS } from "../_componentes/Transportadora";
+import type { Rastreo } from "@/lib/rastreo";
+import { rastrearNovedad } from "./actions";
 import { Orbi } from "./Orbi";
 import "./novedades.css";
 
 export interface Novedad {
   id: string; numero: string; cliente: string | null; ciudad: string | null; transportadora: string | null; guia: string | null; estado: string | null;
   cambio: string; dias: number; entrega: number | null; devolucion: number | null; cuenta: CuentaCliente | null;
-  causa: Causa; historial: PasoHistorial[]; lugar: Ubicacion; rastreo: { nombre: string; url: string } | null;
+  causa: Causa; historial: PasoHistorial[]; lugar: Ubicacion; rastreo: { nombre: string; url: string; conGuia: boolean } | null;
 }
 
 const ANCHO = 728, ALTO = 1001;
@@ -44,24 +46,74 @@ function Mapa({ pais, novedades, sel }: { pais: ReactNode; novedades: Novedad[];
   );
 }
 
-function Rastrear({ v }: { v: Novedad }) {
-  const [aviso, setAviso] = useState<"" | "copiada" | "manual">("");
-  const copiar = async () => { try { await navigator.clipboard.writeText(v.guia!); setAviso("copiada"); } catch { setAviso("manual"); } };
-  if (!v.guia) return <p className="suave">Este pedido aún no tiene número de guía, así que no se puede rastrear.</p>;
+const fechaHora = (v: string) => new Date(v).toLocaleString("es-CO", { timeZone: "America/Bogota", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+const ESPERAS = [4, 6, 8, 12, 20];   // segundos entre consultas mientras la transportadora responde
+
+/** Rastreo por API: el resultado se ve aquí mismo. La primera vez tarda mientras la transportadora contesta, así que vuelve a preguntar sola. */
+function RastreoApi({ v }: { v: Novedad }) {
+  const [r, setR] = useState<Rastreo | null>(null);
+  const [buscando, setBuscando] = useState(false);
+  const vivo = useRef(true);
+  useEffect(() => { vivo.current = true; return () => { vivo.current = false; }; }, []);
+  const rastrear = async () => {
+    setBuscando(true); setR(null);
+    let x: Rastreo = { tipo: "espera" };
+    for (const s of [0, ...ESPERAS]) {
+      if (s) await new Promise((ok) => setTimeout(ok, s * 1000));
+      if (!vivo.current) return;
+      try { x = await rastrearNovedad(v.id); } catch { x = { tipo: "error", mensaje: "No pude consultar el rastreo. Revisa tu conexión e inténtalo de nuevo." }; }
+      if (x.tipo !== "espera") break;
+    }
+    if (vivo.current) { setR(x); setBuscando(false); }
+  };
+  const quien = v.rastreo?.nombre ?? (titulo(v.transportadora) || "La transportadora");
   return (
     <div className="nov-rastreo">
-      {v.rastreo ? <a className="boton nov-boton" href={v.rastreo.url} target="_blank" rel="noopener noreferrer" onClick={copiar}>Rastrear novedad<span aria-hidden="true">↗</span></a>
-        : <button type="button" className="nov-boton" onClick={copiar}>Copiar guía para rastrear</button>}
-      <p role="status" className="suave">
-        {aviso === "copiada" ? <>Guía <b>{v.guia}</b> copiada. {v.rastreo ? `Pégala en la página de ${v.rastreo.nombre}.` : "Pégala en la página de la transportadora."}</>
-          : aviso === "manual" ? <>No pude copiarla. La guía es <b>{v.guia}</b>.</>
-          : v.rastreo ? <>Copia la guía <b>{v.guia}</b> y abre la página oficial de {v.rastreo.nombre}.</> : <>Guía <b>{v.guia}</b> de {titulo(v.transportadora) || "la transportadora"}.</>}
-      </p>
+      <button type="button" className="nov-boton" disabled={buscando} onClick={rastrear}>{buscando ? "Rastreando…" : r ? "Rastrear otra vez" : "Rastrear novedad"}</button>
+      <div aria-live="polite">
+        {buscando && <p className="suave">Preguntándole a {quien} por la guía {v.guia}. La primera vez puede tardar cerca de un minuto.</p>}
+        {r?.tipo === "espera" && <p className="suave">{quien} todavía no responde. Vuelve a rastrear en unos minutos; no gasta otro cupo.</p>}
+        {r?.tipo === "error" && <p className="nov-duda">{r.mensaje}</p>}
+        {r?.tipo === "ok" && (
+          <section className="nov-causa nov-respuesta">
+            <h3>{quien} dice</h3>
+            <p><strong>{r.estado}.</strong> {r.motivo}</p>
+            {r.pasos.length ? <ol className="nov-recorrido">{r.pasos.map((p, k) => <li key={k}>{p.cuando && <time dateTime={p.cuando}>{fechaHora(p.cuando)}</time>}<span>{p.texto}{p.lugar && <small className="suave"> · {p.lugar}</small>}</span></li>)}</ol> : <p className="suave">Aún no hay movimientos registrados.</p>}
+            {r.falloTransportadora && <p className="nov-duda">La transportadora no respondió en la última consulta; esto puede estar atrasado.</p>}
+            {r.consultado && <p className="suave">Consultado: {fechaHora(r.consultado)}</p>}
+          </section>
+        )}
+      </div>
+      {v.rastreo && <Pagina v={v} />}
     </div>
   );
 }
 
-export function AgenteNovedades({ novedades, total, pais }: { novedades: Novedad[]; total: number; pais: ReactNode }) {
+/** Abre la página pública de la transportadora. Si no recibe la guía en el enlace, la copia para pegarla. */
+function Pagina({ v, principal = false }: { v: Novedad; principal?: boolean }) {
+  const [aviso, setAviso] = useState<"" | "copiada" | "manual">("");
+  const copiar = async () => { try { await navigator.clipboard.writeText(v.guia!); setAviso("copiada"); } catch { setAviso("manual"); } };
+  const r = v.rastreo;
+  return (
+    <>
+      {r ? <a className={principal ? "boton nov-boton" : "nov-enlace"} href={r.url} target="_blank" rel="noopener noreferrer" onClick={r.conGuia ? undefined : copiar}>{principal ? "Rastrear novedad" : `Ver en la página de ${r.nombre}`}<span aria-hidden="true">↗</span></a>
+        : <button type="button" className="nov-boton" onClick={copiar}>Copiar guía para rastrear</button>}
+      {(principal || aviso) && <p role="status" className="suave">
+        {aviso === "copiada" ? <>Guía <b>{v.guia}</b> copiada. {r ? `Pégala en la página de ${r.nombre}.` : "Pégala en la página de la transportadora."}</>
+          : aviso === "manual" ? <>No pude copiarla. La guía es <b>{v.guia}</b>.</>
+          : r?.conGuia ? <>Abre la guía <b>{v.guia}</b> en la página oficial de {r.nombre}.</>
+          : r ? <>Copia la guía <b>{v.guia}</b> y abre la página oficial de {r.nombre}.</> : <>Guía <b>{v.guia}</b> de {titulo(v.transportadora) || "la transportadora"}.</>}
+      </p>}
+    </>
+  );
+}
+
+function Rastrear({ v, porApi }: { v: Novedad; porApi: boolean }) {
+  if (!v.guia) return <p className="suave">Este pedido aún no tiene número de guía, así que no se puede rastrear.</p>;
+  return porApi ? <RastreoApi v={v} /> : <div className="nov-rastreo"><Pagina v={v} principal /></div>;
+}
+
+export function AgenteNovedades({ novedades, total, pais, porApi }: { novedades: Novedad[]; total: number; pais: ReactNode; porApi: boolean }) {
   const [id, setId] = useState<string | null>(null);
   const detalle = useRef<HTMLElement>(null);
   const i = novedades.findIndex((v) => v.id === id), sel = i < 0 ? null : novedades[i]!;
@@ -142,7 +194,7 @@ export function AgenteNovedades({ novedades, total, pais }: { novedades: Novedad
                 <p className="nov-hacer">{sel.causa.hacer}</p>
                 <p className="suave">Dropi reporta “{sel.estado || "sin estado"}”. Último cambio: {fecha(sel.cambio)}.</p>
               </section>
-              <Rastrear key={sel.id} v={sel} />
+              <Rastrear key={sel.id} v={sel} porApi={porApi} />
 
               <section className="nov-cliente">
                 <h3>Huella del cliente</h3>
