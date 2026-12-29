@@ -134,7 +134,7 @@ export function AgenteNovedades({ novedades, total, pais, porApi }: { novedades:
   };
 
   if (!vieja) return (
-    <section className="nov-portada nov-vacia"><div className="nov-agente"><Orbi feliz /></div>
+    <section className="nov-portada nov-vacia"><div className="nov-agente"><Orbi pose="feliz" /></div>
       <div className="nov-saludo"><h1>No tienes novedades</h1><p>Todos tus pedidos van bien. Si alguno se complica, te aviso aquí.</p></div></section>
   );
 
@@ -173,7 +173,7 @@ export function AgenteNovedades({ novedades, total, pais, porApi }: { novedades:
 
         <section className="nov-detalle" ref={detalle} tabIndex={-1} aria-label={sel ? `Novedad del pedido ${sel.numero}` : "Mapa de novedades"}>
           <div className={`nov-escena${sel ? "" : " nov-escena-general"}`}>
-            {sel && <><div className="nov-agente"><Orbi mira={mira} /></div><i className="nov-luz" aria-hidden="true" /></>}
+            {sel && <><div className="nov-agente"><Orbi mira={mira} pose="apunta" /></div><i className="nov-luz" aria-hidden="true" /></>}
             <div className="nov-holo"><Mapa pais={pais} novedades={novedades} sel={sel} />{sel && <i key={sel.id} className="nov-barrido" aria-hidden="true" />}</div>
           </div>
           {!sel && <p className="suave nov-pie">Cada punto rojo es una novedad.</p>}

@@ -52,7 +52,7 @@ Orden del Dashboard (`/`): saludo en nube y estado en línea, rendimiento comerc
 
 ### Novedades (29 de diciembre de 2026)
 - Página `/novedades`, en el menú justo encima de "Inteligencia artificial" (en celular, dentro de Más, encima de Mensajes). "Analítica" sale del menú; la página `/resumen` sigue existiendo, sin enlace.
-- **Orbi** (`app/novedades/Orbi.tsx`) es un personaje propio en SVG. Saluda con el total y, al abrir una novedad, vuela hasta el mapa (View Transitions) y lo proyecta. No usa IA: sus textos son reglas fijas. Con "reducir movimiento" o la animación apagada queda quieto.
+- **Orbi** (`app/novedades/Orbi.tsx`) es un personaje propio en 3D (astronauta blanco, `lib/orbi/orbi3d.js`, Three.js y sin modelos ni imágenes externas). Un solo lienzo se muda entre la portada y el mapa. Si el equipo es lento baja la calidad y luego se queda quieto; si no hay WebGL se ve el dibujo SVG. Saluda con el total y, al abrir una novedad, vuela hasta el mapa (View Transitions) y lo proyecta. No usa IA: sus textos son reglas fijas. Con "reducir movimiento" o la animación apagada queda quieto.
 - **Lista**: pedidos en estado `novedad`, del más viejo al más nuevo según la fecha del pedido (máximo 300).
 - **Causa** (`lib/novedades.ts`): si el estado de Dropi la dice, se muestra como "Causa"; si se deduce del recorrido, como "Posible causa". Con "NOVEDAD" a secas Dropi no entrega el motivo.
 - **Mapa** (`lib/ubicar.ts`, `lib/municipios.ts`): municipios de GeoNames (CC BY 4.0), proyectados al mapa del Dashboard. Si el nombre existe en varios departamentos no se adivina: se marcan todos los posibles sin rellenar.
