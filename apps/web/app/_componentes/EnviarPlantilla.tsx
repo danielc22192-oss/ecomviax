@@ -31,23 +31,3 @@ export function Envio({ c, plantillas, sugerida = "", titulo = "Enviar plantilla
     </details>
   );
 }
-
-/** Tarjetas de contactos con buscador (en el navegador: ni nombres ni teléfonos pasan por la dirección web). */
-export function ListaContactos({ filas, plantillas, max }: { filas: FilaContacto[]; plantillas: Plantilla[]; max: number }) {
-  const [q, setQ] = useState("");
-  const b = q.trim().toLowerCase(), vistas = b ? filas.filter((f) => f.nombre.toLowerCase().includes(b) || f.id.includes(b)) : filas;
-  return (
-    <>
-      <input type="search" placeholder="Buscar por nombre o teléfono" aria-label="Buscar contacto" value={q} onChange={(e) => setQ(e.target.value)} />
-      {vistas.slice(0, max).map((c) => (
-        <div key={c.id} className="tarjeta">
-          <strong>{c.nombre}</strong>{c.motivos && <span className="suave"> · {c.motivos}</span>}
-          <p className="suave" style={{ margin: ".25rem 0 0" }}>{c.tiempos}</p>
-          {plantillas.length > 0 && <Envio c={c} plantillas={plantillas} />}
-        </div>
-      ))}
-      {!vistas.length && <p className="suave">Ningún contacto coincide.</p>}
-      {vistas.length > max && <p className="suave">Se muestran los {max} más recientes. Usa el buscador para encontrar otro.</p>}
-    </>
-  );
-}

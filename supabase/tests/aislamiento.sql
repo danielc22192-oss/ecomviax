@@ -266,6 +266,45 @@ select app.fijar_empresa('00000000-0000-0000-0000-00000000000a');
 insert into resultados select 'dropi_oauth_desconectar_borra_el_secreto', app.dropi_refresh_leer() is null, 'revocada';
 reset role;
 
+-- LucidBot por MCP: mismo trato que Dropi (secreto solo en Vault, un solo uso, aislado por empresa)
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+set local role authenticated;
+select public.lucidbot_oauth_iniciar(repeat('l', 24), 'cli-l', 'https://x.test/cb', repeat('v', 43));
+create temp table lb1 as select * from public.lucidbot_oauth_pendiente_leer(repeat('l', 24));
+create temp table lb2 as select * from public.lucidbot_oauth_pendiente_leer(repeat('l', 24));
+grant all on lb1, lb2 to public;
+select public.lucidbot_oauth_guardar('cli-l', 'refresh-L', 'mcp:tools', '[{"name":"x"}]'::jsonb);
+insert into resultados select 'lucidbot_oauth_estado_un_solo_uso', (select count(*) from lb1) = 1 and (select count(*) from lb2) = 0, 'se canjea una vez';
+do $$ begin
+  perform secreto_id from public.lucidbot_oauth;
+  insert into resultados values ('lucidbot_oauth_secreto_id_oculto', false, 'se pudo leer');
+exception when insufficient_privilege then
+  insert into resultados values ('lucidbot_oauth_secreto_id_oculto', true, 'sin permiso a la columna');
+end $$;
+do $$ begin
+  perform * from app.lucidbot_credenciales();
+  insert into resultados values ('lucidbot_oauth_usuario_no_lee_permiso', false, 'se pudo leer');
+exception when insufficient_privilege then
+  insert into resultados values ('lucidbot_oauth_usuario_no_lee_permiso', true, 'bloqueado');
+end $$;
+reset role;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}', true);
+set local role authenticated;
+insert into resultados select 'lucidbot_oauth_otra_empresa_no_ve', (select count(*) from public.lucidbot_oauth) = 0, 'aislado';
+reset role;
+set local role ecomviax_worker;
+select app.fijar_empresa('00000000-0000-0000-0000-00000000000a');
+select app.lucidbot_refresh_rotar('refresh-L2');
+insert into resultados select 'lucidbot_oauth_worker_lee_y_rota', (select refresh from app.lucidbot_credenciales()) = 'refresh-L2', 'lee el de A';
+select app.fijar_empresa('00000000-0000-0000-0000-00000000000b');
+insert into resultados select 'lucidbot_oauth_worker_no_lee_otra', not exists (select 1 from app.lucidbot_credenciales()), 'B no tiene';
+reset role;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+set local role authenticated;
+select public.lucidbot_oauth_desconectar();
+reset role;
+insert into resultados select 'lucidbot_oauth_desconectar_borra', not exists (select 1 from vault.secrets where name like 'lucidbot_refresh_%'), 'secreto borrado';
+
 -- 8. Revisión automática de todas las tablas de public: RLS activo y forzado, con políticas, y company_id (salvo excepciones)
 insert into resultados
 select 'rls_activo_y_forzado_en_todas', coalesce(bool_and(c.relrowsecurity and c.relforcerowsecurity

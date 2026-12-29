@@ -31,6 +31,18 @@ Objetivo: recibir y guardar los avisos (webhooks) de LucidBot para el futuro "Ag
 - La lectura de Dropi apunta el teléfono de cada pedido por confirmar para buscarlo en LucidBot aunque no esté en el CRM. Si LucidBot no lo conoce, el apunte se borra.
 - **Texto de mensajes:** la API de LucidBot no entrega el historial. Se leen solo los campos de `CAMPOS_TEXTO` de los clientes por confirmar (columna `textos`, RLS por empresa) y se borran cuando el pedido deja de estar pendiente. Para ningún otro contacto se guarda texto.
 
+## Mensajes: nube, filtro y teléfono (29-dic-2026)
+- `/mensajes` muestra a todas las personas leídas de LucidBot, unidas a su pedido más reciente de Dropi (90 días) por la huella del teléfono. Reglas en `apps/web/lib/atencion.ts`, sin IA.
+- **Atender ya** = el cliente escribió de último y además lleva 7 días o menos, o tiene la etiqueta «Error al responder», o su pedido está en novedad u oficina. La nube (`lib/tormenta.ts`, WebGL) toma su fuerza de ese número.
+- Un solo filtro desplegable; dentro están también Rendimiento y CRM (`?v=resumen`) y Aprobaciones (`?v=aprobaciones`).
+- El teléfono arma la conversación con lo que consta: horas, etapas del CRM, pedidos, plantillas enviadas desde ECOMVIAX y avisos con texto. Un mensaje sin texto se muestra como tal; nunca se inventa.
+- Aviso con texto que entiende (formato nuestro, se define en el flujo de LucidBot): `{"event":"mensaje","contact_id":"…","de":"cliente"|"bot","texto":"…"}`. Dos avisos idénticos se guardan una vez, así que conviene incluir la hora o el id del mensaje.
+
+## LucidBot por MCP (29-dic-2026)
+- Servidor oficial: `https://panel.lucidbot.co/mcp/` (OAuth con PKCE, permiso único `mcp:tools`, protocolo 2025-11-25). ECOMVIAX se conecta directo, sin Claude, desde Integraciones → Conectar conversaciones.
+- El permiso renovable va cifrado a Vault (`lucidbot_oauth`, migración `20261229200000_lucidbot_mcp.sql`). Al conectar se guarda la lista de funciones que ofrece LucidBot; todavía no se ejecuta ninguna.
+- Pendiente: confirmar en esa lista si entrega el historial, y entonces leerlo desde el worker con una lista cerrada de funciones de lectura.
+
 ## Lucid Sales
 - API oficial: https://panel.lucidsales.co/b/swagger/ (clave en `Authorization`, sin Bearer). Permite leer productos y crear, cambiar, confirmar o cancelar pedidos. No permite leer pedidos ni enviar plantillas.
 - Hoy ECOMVIAX solo comprueba la clave (`LUCIDSALES_API_KEY`, en Vercel) leyendo productos. No crea ni cambia pedidos.
