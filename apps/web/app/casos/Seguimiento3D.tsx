@@ -11,8 +11,8 @@ export type ItemMapa = {
 };
 const TIPO: Record<ItemMapa["tipo"], string> = { indemnizacion: "Posible indemnización", devolucion: "Devolución", proveedor: "Proveedor sin confirmar", transportadora: "Transportadora" };
 const CLAVE_INTRO = "ecomvia-seguimiento-intro";
-/** Parte 2: la intro de la carretera ya está hecha, pero se activa en la siguiente entrega. */
-const INTRO_ACTIVA = false;
+/** Intro de carretera → salto al mapa: una vez por sesión, se puede saltar y se omite con "menos movimiento". */
+const INTRO_ACTIVA = true;
 
 /** Intro de carretera → mapa de Colombia con un camión detenido por cada pedido que necesita intervención.
  *  A la vista solo el total; al tocar un camión se abre el detalle con el botón para crear el caso. */
