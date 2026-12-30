@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clasificarSeguimiento, ordenarSeguimiento, posibleCausaDevolucion, mensajeCas, type PedidoParaCaso } from "./index.ts";
+import { clasificarSeguimiento, ordenarSeguimiento, posibleCausaDevolucion, rechazoDelDestinatario, mensajeCas, type PedidoParaCaso } from "./index.ts";
 
 const ahora = new Date("2026-12-30T12:00:00Z");
 const hace = (h: number) => new Date(ahora.getTime() - h * 3_600_000).toISOString();
@@ -13,10 +13,15 @@ test("sin movimiento: transportadora desde 24 h, indemnización desde 10 días",
   assert.equal(i.tipo, "indemnizacion"); assert.equal(i.etiqueta, "11 d"); assert.equal(i.motivoCas, "indemnizacion");
   assert.match(i.queHacer, /SERVIENTREGA/);
 });
-test("proveedor que no confirma: pendiente sin guía desde 24 h", () => {
-  assert.equal(clasificarSeguimiento(p({ estado: "pendiente", guia: null, creadoExterno: hace(10) }), [], ahora), null);
-  const i = clasificarSeguimiento(p({ estado: "confirmado", guia: null, creadoExterno: hace(40) }), [], ahora)!;
-  assert.equal(i.tipo, "proveedor"); assert.equal(i.motivoCas, "pendiente"); assert.equal(i.etiqueta, "40 h");
+test("sin guía todavía no es culpa de la transportadora: no genera caso", () => {
+  assert.equal(clasificarSeguimiento(p({ estado: "confirmado", guia: null, creadoExterno: hace(40) }), [], ahora), null);
+});
+test("si el historial dice que el destinatario se negó a recibir, no hay caso (ni vivo ni devuelto)", () => {
+  const h = [{ estado_externo: "CLIENTE SE REHUSÓ A RECIBIR", ocurrido_en: hace(5) }];
+  assert.equal(clasificarSeguimiento(p({ estado: "devuelto", actualizadoExterno: hace(100) }), h, ahora), null);
+  assert.equal(clasificarSeguimiento(p({ estado: "novedad", actualizadoExterno: hace(100) }), h, ahora), null);
+  assert.equal(rechazoDelDestinatario(h), true);
+  assert.equal(rechazoDelDestinatario([{ estado_externo: "EN REPARTO", ocurrido_en: hace(1) }]), false);
 });
 test("devoluciones: solo las de los últimos 30 días, con posible causa solo si el historial da pistas", () => {
   const dev = p({ estado: "devuelto", actualizadoExterno: hace(100) });

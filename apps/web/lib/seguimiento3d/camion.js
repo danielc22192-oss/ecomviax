@@ -4,7 +4,30 @@ import * as THREE from "three";
 const M = (c, m = 0.5, r = 0.45, e) => new THREE.MeshStandardMaterial({ color: c, metalness: m, roughness: r, ...(e ? { emissive: e, emissiveIntensity: 1.6 } : {}) });
 const caja = (w, h, d, mat, x, y, z, padre) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat); m.position.set(x, y, z); padre.add(m); return m; };
 
-export function crearCamion({ contenedor = 0x3560d8, alerta = 0xff4d5e, cabina = 0xe9edf5 } = {}) {
+const LOGOS = { COORDINADORA: "coordinadora", INTERRAPIDISIMO: "interrapidisimo", ENVIA: "envia" };
+const cacheLogo = {};
+/** Rótulo del costado: panel claro con el logo oficial (si lo tenemos) y el nombre de la transportadora. */
+function rotulo(nombre) {
+  const cv = document.createElement("canvas"); cv.width = 512; cv.height = 256; const x = cv.getContext("2d");
+  x.fillStyle = "#f4f6fb"; x.beginPath(); x.roundRect(0, 0, 512, 256, 28); x.fill();
+  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const pinta = (img) => {
+    x.fillStyle = "#f4f6fb"; x.fillRect(0, 0, 512, 256);
+    if (img) x.drawImage(img, 28, 58, 140, 140);
+    x.fillStyle = "#141a2a"; x.font = "700 56px system-ui, sans-serif"; x.textBaseline = "middle";
+    const t = nombre.charAt(0) + nombre.slice(1).toLowerCase();
+    x.fillText(t, img ? 188 : 28, 128, img ? 300 : 460); tex.needsUpdate = true;
+  };
+  pinta(null);
+  const f = LOGOS[String(nombre).toUpperCase()];
+  if (f) {
+    if (cacheLogo[f]) pinta(cacheLogo[f]);
+    else { const im = new Image(); im.onload = () => { cacheLogo[f] = im; pinta(im); }; im.src = `/transportadoras/${f}.png`; }
+  }
+  return tex;
+}
+
+export function crearCamion({ contenedor = 0x3560d8, alerta = 0xff4d5e, cabina = 0xe9edf5, transportadora = null } = {}) {
   const g = new THREE.Group(), luces = [];
   const oscuro = M(0x0b0d12, 0.7, 0.4), acero = M(0x7d8596, 0.9, 0.3), pintura = M(cabina, 0.55, 0.28), vidrio = M(0x0a1220, 0.9, 0.08), cm = M(contenedor, 0.35, 0.42);
   const costilla = M(contenedor, 0.6, 0.3), azulOscuro = M(0x0d1b44, 0.7, 0.3);
@@ -15,6 +38,10 @@ export function crearCamion({ contenedor = 0x3560d8, alerta = 0xff4d5e, cabina =
   caja(2.7, 0.12, L + 0.06, azulOscuro, 0, yc + 1.52, zc, g);
   caja(2.7, 0.1, L + 0.06, azulOscuro, 0, yc - 1.52, zc, g);
   [-1, 1].forEach((s) => caja(0.04, 0.36, L * 0.55, M(0x3d5fc4, 0.2, 0.3, 0x2f55c8), s * 1.355, yc + 0.2, zc + 0.4, g));
+  if (transportadora) {
+    const tex = rotulo(transportadora);
+    [-1, 1].forEach((sg) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.5), new THREE.MeshBasicMaterial({ map: tex, transparent: true })); p.position.set(sg * 1.37, yc, zc + 0.2); p.rotation.y = sg * Math.PI / 2; g.add(p); });
+  }
   caja(2.62, 3, 0.12, azulOscuro, 0, yc, zc - L / 2, g);
   caja(0.06, 2.8, 0.06, acero, 0, yc, zc - L / 2 - 0.07, g);
   const cz = 4.35, base = 0.95 + 0.16;

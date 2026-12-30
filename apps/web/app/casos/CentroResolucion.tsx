@@ -111,6 +111,7 @@ export function CentroResolucion({ items, casos, busqueda, formulario, notas }: 
             {abierto === it.id && (
               <form action={crearCasoSeguimiento} className="cr-detalle">
                 <h4>{it.titulo}</h4>
+                <p className="sg-aviso">Clasificación automática según el historial de Dropi: Dropi no indica de quién es la culpa. Solo se listan pedidos demorados; los que el destinatario se negó a recibir se excluyen.</p>
                 <h5>Qué pasa</h5><p>{it.queOcurre}</p>
                 <h5>Qué hacer</h5><p>{it.queHacer}</p>
                 {it.posibleCausa && <p className="sg-aviso"><b>Posible causa</b> (deducida del historial; Dropi no informa el motivo): {it.posibleCausa}</p>}
