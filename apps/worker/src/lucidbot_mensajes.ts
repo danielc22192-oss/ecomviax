@@ -77,13 +77,23 @@ function fecha(v: unknown): string | null {
   return null;
 }
 
-function texto(m: Record<string, unknown>): string | null {
-  for (const k of ["text", "content", "body", "message", "caption"]) {
-    const v = m[k];
-    if (typeof v === "string" && v.trim()) return v.slice(0, 4000);
-    if (v && typeof v === "object" && typeof (v as Record<string, unknown>).text === "string") return String((v as Record<string, unknown>).text).slice(0, 4000);
-  }
+const CLAVE_TEXTO = /^(text|content|body|message|caption|message_text|text_content|value|preview|plain_text|plaintext)$/i;
+/** Busca el texto del mensaje: primero en las claves conocidas y luego dentro de objetos o listas (hasta 3 niveles). */
+function texto(m: unknown, nivel = 0): string | null {
+  if (nivel > 3 || !m || typeof m !== "object") return null;
+  if (Array.isArray(m)) { const partes = m.map((x) => (typeof x === "string" ? x : texto(x, nivel + 1))).filter((x): x is string => !!x); return partes.length ? partes.join("\n").slice(0, 4000) : null; }
+  const o = m as Record<string, unknown>;
+  for (const [k, v] of Object.entries(o)) if (CLAVE_TEXTO.test(k) && typeof v === "string" && v.trim()) return v.slice(0, 4000);
+  for (const [k, v] of Object.entries(o)) if (v && typeof v === "object" && !/^(sender|author|from|contact|user|agent|attachments?|media|metadata|meta|buttons?|quick_replies)$/i.test(k)) { const t = texto(v, nivel + 1); if (t) return t; }
   return null;
+}
+
+/** Las claves de un mensaje y el tipo de cada valor (sin los valores), para entender una forma nueva. */
+export function claves(m: unknown, nivel = 0): string {
+  if (Array.isArray(m)) return `[${m.length ? claves(m[0], nivel + 1) : ""}]`;
+  if (!m || typeof m !== "object") return m === null ? "null" : typeof m;
+  if (nivel > 2) return "obj";
+  return `{${Object.entries(m as Record<string, unknown>).slice(0, 25).map(([k, v]) => `${k}:${claves(v, nivel + 1)}`).join(",")}}`;
 }
 
 function adjunto(m: Record<string, unknown>): string | null {
@@ -103,6 +113,9 @@ function lista(v: unknown): unknown[] | null {
   return null;
 }
 
+/** Última forma sin texto vista (sin valores), para mostrarla en Integraciones. */
+let avisoForma: string | null = null;
+
 /** Convierte la respuesta de `get_conversation` en mensajes. Si no se entiende, falla con la forma (sin datos). */
 export function parsearConversacion(v: unknown): Mensaje[] {
   const l = lista(v);
@@ -113,11 +126,12 @@ export function parsearConversacion(v: unknown): Mensaje[] {
     const m = x as Record<string, unknown>;
     const de = quien(m), cuando = fecha(m.created_at ?? m.createdAt ?? m.timestamp ?? m.date ?? m.sent_at ?? m.time ?? m.ts);
     if (!de || !cuando) throw new Error(`un mensaje de get_conversation no trae quién o cuándo: ${forma(m)}`);
-    const t = texto(m), a = adjunto(m);
+    const a = adjunto(m), t = texto(m);
     const idm = m.id ?? m.message_id ?? m.messageId ?? m.mid;
     const clave = typeof idm === "string" || typeof idm === "number" ? String(idm).slice(0, 120) : createHash("sha256").update(`${de}|${cuando}|${t ?? ""}|${a ?? ""}`).digest("hex").slice(0, 32);
     out.push({ clave, de, texto: t, adjunto: a, enviadoEn: cuando });
   }
+  if (out.length && out.every((m) => !m.texto && !m.adjunto)) avisoForma = `mensajes sin texto; forma: ${claves(l[0]).slice(0, 280)}`;
   return out;
 }
 
@@ -184,7 +198,8 @@ export async function vueltaMensajes(pool: Pool, empresa: string, log: (m: strin
     const token = await accesoLucidbot(pool, empresa, f);
     if (!token) return;   // no conectó conversaciones
     const r = await leerMensajes(pool, empresa, clienteLucidbot(token, f));
-    await conEmpresa(pool, empresa, (c) => c.query("select app.lucidbot_mensajes_marcar('ok', null)"));
+    await conEmpresa(pool, empresa, (c) => c.query("select app.lucidbot_mensajes_marcar('ok', $1)", [avisoForma]));
+    avisoForma = null;
     log("lucidbot mensajes leídos", r);
   } catch (e) {
     const mensaje = e instanceof Error ? e.message : "error desconocido";

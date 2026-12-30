@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { clienteLucidbot, elegirCuenta, ErrorHerramienta, forma, parsearConversacion } from "./lucidbot_mensajes.js";
+import { claves, clienteLucidbot, elegirCuenta, ErrorHerramienta, forma, parsearConversacion } from "./lucidbot_mensajes.js";
 
 test("parsea mensajes con dirección, fecha e id; adjuntos sin texto", () => {
   const ms = parsearConversacion({ messages: [
@@ -50,4 +50,12 @@ test("un error de LucidBot se guarda legible pero sin números", async () => {
     return new Response(JSON.stringify({ jsonrpc: "2.0", id: b.id, result }), { headers: { "content-type": "application/json" } });
   }) as unknown as typeof fetch;
   await assert.rejects(clienteLucidbot("t", f)("get_conversation", {}), (e: Error) => e instanceof ErrorHerramienta && e.message === "LucidBot: Contact # not found in account_id #.");
+});
+test("encuentra el texto anidado y, si no hay, deja la forma sin valores", () => {
+  const ms = parsearConversacion({ messages: [
+    { id: 1, direction: "in", created_at: "2026-12-29T15:00:00Z", payload: { type: "text", data: { message_text: "Hola" } } },
+    { id: 2, direction: "out", created_at: "2026-12-29T15:01:00Z", parts: [{ type: "text", value: "Buenas" }] },
+  ] });
+  assert.deepEqual(ms.map((m) => m.texto), ["Hola", "Buenas"]);
+  assert.equal(claves({ id: 1, raro: { x: "Juan" }, l: [{ y: 2 }] }), "{id:number,raro:{x:string},l:[{y:number}]}");
 });
