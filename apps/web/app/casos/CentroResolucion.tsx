@@ -2,7 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { MOTIVOS_CAS, NOMBRE_MOTIVO } from "@ecomviax/core";
 import { Seguimiento3D, type ItemMapa } from "./Seguimiento3D";
-import { crearCasoSeguimiento } from "./actions";
+import { abrirCaso, crearCasoSeguimiento } from "./actions";
 
 export type CasoFila = { id: string; estado: "abierto" | "en_gestion" | "resuelto" | "cerrado"; titulo: string; pedido: string | null; fecha: string };
 export type Busqueda = { q: string; pedido: { id_externo: string; estado: string; guia: string | null; transportadora: string | null; ciudad: string | null; historial: { estado: string; fecha: string }[] } | null } | null;
@@ -13,7 +13,7 @@ const ETAPAS: { id: Etapa; nombre: string; x: number; y: number }[] = [
   { id: "nuevos", nombre: "Nuevos", x: 17, y: 42 },
   { id: "revision", nombre: "En revisión", x: 40, y: 37 },
   { id: "proceso", nombre: "En proceso", x: 63, y: 33 },
-  { id: "solucionados", nombre: "Solucionados", x: 86, y: 25 },
+  { id: "solucionados", nombre: "Solucionados", x: 86, y: 29 },
 ];
 const FILTROS: { id: Filtro; nombre: string; etapas: Etapa[] }[] = [
   { id: "todos", nombre: "Todos", etapas: ["nuevos", "revision", "proceso", "solucionados"] },
@@ -31,46 +31,66 @@ const ICONO = {
   solucionados: ic(<><circle cx="12" cy="12" r="9" /><path d="m8 12.3 2.6 2.7L16 9.5" /></>),
   todos: ic(<><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z" /><path d="m3 12 9 4.5 9-4.5M3 16.5l9 4.5 9-4.5" /></>),
   pendientes: ic(<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>),
+  mapa: ic(<><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2V6ZM9 4v14M15 6v14" /></>),
+  novedad: ic(<><path d="M5 5h14v10H9l-4 4V5Z" /><path d="M9 9h6M9 12h4" /></>),
+  apoyo: ic(<><path d="M4 14v-2a8 8 0 0 1 16 0v2" /><rect x="3" y="14" width="4" height="6" rx="1.5" /><rect x="17" y="14" width="4" height="6" rx="1.5" /><path d="M19 20c0 1.4-2 2-5 2" /></>),
   camion: ic(<><path d="M2 6h11v10H2zM13 9h4l3 3v4h-7" /><circle cx="7" cy="17.5" r="1.8" /><circle cx="16.5" cy="17.5" r="1.8" /></>),
   buscar: ic(<><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></>),
   mas: ic(<><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></>),
 };
+const INFO: Record<Filtro, (n: number, urgente?: string) => string> = {
+  todos: (n) => (n === 1 ? "1 caso" : `${n} casos`),
+  pendientes: (n, u) => (n === 0 ? "Al día" : u ? `${n} · urgente ${u}` : `${n} por atender`),
+  proceso: (n) => (n === 0 ? "Ninguno" : n === 1 ? "1 en gestión" : `${n} en gestión`),
+  solucionados: (n) => (n === 0 ? "Ninguno" : n === 1 ? "1 resuelto" : `${n} resueltos`),
+};
+const DESC: Record<Etapa, string> = {
+  nuevos: "Casos recién abiertos que todavía nadie gestiona.",
+  revision: "Pedidos demorados por la transportadora que aún no tienen caso. Toca uno para crearlo.",
+  proceso: "Casos que ya se están gestionando con la transportadora.",
+  solucionados: "Casos resueltos o cerrados. Es la meta.",
+};
+const HOJAS = { nuevo: { t: "Nuevo caso", tipo: "otro", ph: "¿Qué pasó con el pedido?", pre: "" }, novedad: { t: "Agregar novedad", tipo: "novedad", ph: "Describe la novedad", pre: "" }, apoyo: { t: "Solicitar apoyo", tipo: "otro", ph: "¿Qué apoyo necesitas?", pre: "Apoyo: " } } as const;
 const TIPO: Record<ItemMapa["tipo"], string> = { indemnizacion: "Posible indemnización", devolucion: "Devolución", proveedor: "Proveedor sin confirmar", transportadora: "Transportadora" };
 
 /** Centro de Resolución: carretera con las cuatro etapas, filtros, consulta rápida y lista. El mapa 3D queda como vista secundaria. */
-export function CentroResolucion({ items, casos, busqueda, formulario, notas }: { items: ItemMapa[]; casos: CasoFila[]; busqueda: Busqueda; formulario: ReactNode; notas: ReactNode }) {
-  const [filtro, setFiltro] = useState<Filtro>("todos"), [lista, setLista] = useState(false), [hoja, setHoja] = useState(false), [abierto, setAbierto] = useState<string | null>(null), mapa = true;
+export function CentroResolucion({ items, casos, busqueda, pedidos, notas }: { items: ItemMapa[]; casos: CasoFila[]; busqueda: Busqueda; pedidos: { id: string; label: string }[]; notas: ReactNode }) {
+  const [filtro, setFiltro] = useState<Filtro>("todos"), [lista, setLista] = useState(false), [hoja, setHoja] = useState<"nuevo" | "novedad" | "apoyo" | null>(null), [sel, setSel] = useState<Etapa | null>(null), [mapa, setMapa] = useState(false), [abierto, setAbierto] = useState<string | null>(null);
   const [quieto, setQuieto] = useState(false);
   useEffect(() => { try { setQuieto(localStorage.getItem("ecomvia-movimiento") === "no"); } catch {} }, []);
   const cuenta: Record<Etapa, number> = { nuevos: 0, revision: items.length, proceso: 0, solucionados: 0 };
   for (const c of casos) cuenta[ETAPA_CASO[c.estado]]++;
   const visibles = FILTROS.find((f) => f.id === filtro)!.etapas;
   const total = (f: Filtro) => FILTROS.find((x) => x.id === f)!.etapas.reduce((s, e) => s + cuenta[e], 0);
-  const elegir = (f: Filtro) => { if (f === filtro && lista) setLista(false); else { setFiltro(f); setLista(true); } };
-  const elegirEtapa = (e: Etapa) => elegir(e === "solucionados" ? "solucionados" : e === "proceso" ? "proceso" : "pendientes");
+  const elegir = (f: Filtro) => { setSel(null); if (f === filtro && lista) setLista(false); else { setFiltro(f); setLista(true); } };
+  const elegirEtapa = (e: Etapa) => { setSel(e); setFiltro(e === "solucionados" ? "solucionados" : e === "proceso" ? "proceso" : "pendientes"); setLista(true); };
 
   return (
     <section className="cr" aria-label="Centro de Resolución">
-      {mapa && <Seguimiento3D items={items} />}
-      <div className="cr-cabecera">
-        <div><h2>Centro de Resolución</h2><p>Gestiona y soluciona las novedades de tus pedidos</p></div>
-        <span className="cr-pill">Operación activa</span>
-      </div>
       <div className={`cr-hero${quieto ? " quieto" : ""}`}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/seguimiento/carretera.jpg" alt="Camiones ECOMVIAX avanzando por una carretera de montaña hacia la meta" width={1672} height={941} />
-        <span className="cr-brillo" aria-hidden="true" />
-        <svg className="cr-ruta" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M610 941 C760 790 900 650 1060 560 C1190 490 1330 450 1470 400 C1580 360 1660 320 1640 255 C1625 215 1560 235 1480 238" pathLength="100" /></svg>
-        {ETAPAS.map((e, i) => (
-          <button key={e.id} type="button" className={`cr-burbuja ${e.id}`} style={{ left: `${e.x}%`, top: `${e.y}%`, animationDelay: `${0.9 + i * 0.35}s` }} onClick={() => elegirEtapa(e.id)} aria-label={`${e.nombre}: ${cuenta[e.id]}`}>
-            {ICONO[e.id]}<span>{e.nombre}</span>{cuenta[e.id] > 0 && <b>{cuenta[e.id]}</b>}
-          </button>
-        ))}
+        <div className="cr-cabecera">
+          <div><h2>Centro de Resolución</h2><p>Gestiona y soluciona las novedades de tus pedidos</p></div>
+          <span className="cr-pill">Operación activa</span>
+        </div>
+        <div className="cr-foto">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/seguimiento/carretera.jpg" alt="Camiones ECOMVIAX avanzando por una carretera de montaña hacia la meta" width={1672} height={941} />
+          <span className="cr-brillo" aria-hidden="true" /><span className="cr-barrido" aria-hidden="true" />
+          <svg className="cr-ruta" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M610 941 C760 790 900 650 1060 560 C1190 490 1330 450 1470 400 C1580 360 1660 320 1640 255 C1625 215 1560 235 1480 238" pathLength="100" /></svg>
+          {ETAPAS.map((e, i) => (
+            <button key={e.id} type="button" className={`cr-burbuja ${e.id}${sel === e.id ? " activa" : ""}`} style={{ left: `${e.x}%`, top: `${e.y}%`, animationDelay: `${0.9 + i * 0.35}s` }} onClick={() => elegirEtapa(e.id)} aria-pressed={sel === e.id} aria-label={`${e.nombre}: ${cuenta[e.id]}`}>
+              {ICONO[e.id]}<span>{e.nombre}</span>{cuenta[e.id] > 0 && <b>{cuenta[e.id]}</b>}
+            </button>
+          ))}
+          <button type="button" className="cr-vermapa" onClick={() => setMapa((m) => !m)} aria-pressed={mapa}>{ICONO.mapa}<span>{mapa ? "Ocultar mapa" : "Ver mapa"}</span></button>
+        </div>
       </div>
+      {sel && <p className="cr-etapa" key={sel}><b>{ETAPAS.find((e) => e.id === sel)!.nombre}.</b> {DESC[sel]}</p>}
+      {mapa && <Seguimiento3D items={items} />}
 
       <div className="cr-filtros" role="tablist" aria-label="Filtrar casos">
         {FILTROS.map((f) => (
-          <button key={f.id} type="button" role="tab" aria-selected={lista && filtro === f.id} className="cr-filtro" onClick={() => elegir(f.id)}>{ICONO[f.id === "proceso" ? "proceso" : f.id === "solucionados" ? "solucionados" : f.id === "pendientes" ? "pendientes" : "todos"]}<span>{f.nombre}</span>{total(f.id) > 0 && <b>{total(f.id)}</b>}</button>
+          <button key={f.id} type="button" role="tab" aria-selected={lista && filtro === f.id} className="cr-filtro" onClick={() => elegir(f.id)}>{ICONO[f.id === "proceso" ? "proceso" : f.id === "solucionados" ? "solucionados" : f.id === "pendientes" ? "pendientes" : "todos"]}<span>{f.nombre}</span><small>{INFO[f.id](total(f.id), items[0]?.etiqueta)}</small></button>
         ))}
       </div>
 
@@ -78,8 +98,8 @@ export function CentroResolucion({ items, casos, busqueda, formulario, notas }: 
         <span className="cr-rapido-ico">{ICONO.camion}</span>
         <div><h3>Seguimiento rápido</h3><p>Consulta el estado de un pedido</p></div>
         <form method="get" action="/casos"><input type="hidden" name="v" value="seguimiento" />
-          <span className="cr-buscar">{ICONO.buscar}<input name="q" defaultValue={busqueda?.q ?? ""} placeholder="Ingresa N° de pedido o guía" aria-label="Número de pedido o guía" maxLength={60} required /></span>
-          <button type="submit" className="cr-ir" aria-label="Buscar">→</button>
+          <span className="cr-buscar">{ICONO.buscar}<input name="q" defaultValue={busqueda?.q ?? ""} placeholder="N° de pedido o guía" aria-label="Número de pedido o guía" maxLength={60} required /></span>
+          <button type="submit" className="cr-ir">Consultar</button>
         </form>
         {busqueda && (busqueda.pedido ? (
           <div className="cr-resultado">
@@ -91,15 +111,27 @@ export function CentroResolucion({ items, casos, busqueda, formulario, notas }: 
       </div>
 
       <div className="cr-acciones">
-        <button type="button" onClick={() => setHoja(true)}>{ICONO.mas}<span>Nuevo caso</span></button>
+        <button type="button" onClick={() => setHoja("nuevo")}>{ICONO.mas}<span>Nuevo caso</span></button>
+        <button type="button" onClick={() => setHoja("novedad")}>{ICONO.novedad}<span>Agregar novedad</span></button>
+        <button type="button" onClick={() => setHoja("apoyo")}>{ICONO.apoyo}<span>Solicitar apoyo</span></button>
       </div>
 
       {hoja && (
-        <div className="cr-hoja" role="dialog" aria-modal="true" aria-label="Nuevo caso" onClick={(e) => { if (e.target === e.currentTarget) setHoja(false); }}>
-          <div className="cr-hoja-cuerpo"><button type="button" className="cr-cerrar" onClick={() => setHoja(false)} aria-label="Cerrar">×</button>{formulario}</div>
+        <div className="cr-hoja" role="dialog" aria-modal="true" aria-label={HOJAS[hoja].t} onClick={(e) => { if (e.target === e.currentTarget) setHoja(null); }}>
+          <div className="cr-hoja-cuerpo"><button type="button" className="cr-cerrar" onClick={() => setHoja(null)} aria-label="Cerrar">×</button>
+            <h3>{HOJAS[hoja].t}</h3>
+            {pedidos.length ? (
+              <form action={abrirCaso} className="formulario" key={hoja}>
+                <input type="hidden" name="tipo" value={HOJAS[hoja].tipo} />
+                <label>Pedido<select name="pedido">{pedidos.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
+                <label>Descripción<input name="titulo" required minLength={3} maxLength={140} defaultValue={HOJAS[hoja].pre} placeholder={HOJAS[hoja].ph} /></label>
+                <button type="submit">{HOJAS[hoja].t}</button>
+                {hoja === "apoyo" && <p className="suave">Queda registrado como caso interno. Todavía no avisa a nadie: falta definir a quién se envía.</p>}
+              </form>
+            ) : <p className="suave">Primero activa la conexión simulada en <a href="/pedidos">Pedidos</a>.</p>}
+          </div>
         </div>
       )}
-
 
       {lista && <div className="cr-lista">
         {visibles.includes("revision") && items.map((it) => (
