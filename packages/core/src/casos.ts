@@ -48,10 +48,10 @@ export function sugerirCaso(p: PedidoParaCaso, ahora: Date): CasoSugerido | null
 export const PREFIJO_MENSAJE_CAS = "Mensaje para Dropi";
 
 /** Motivos que se pueden elegir con un clic al preparar el mensaje del CAS. */
-export const MOTIVOS_CAS = ["sin_movimiento", "pendiente", "transportadora", "indemnizacion"] as const;
+export const MOTIVOS_CAS = ["sin_movimiento", "pendiente", "transportadora", "indemnizacion", "devolucion"] as const;
 export type MotivoCas = (typeof MOTIVOS_CAS)[number];
 export const NOMBRE_MOTIVO: Record<MotivoCas, string> = {
-  sin_movimiento: "Sin movimiento", pendiente: "Pendiente muchos días", transportadora: "Problema de transportadora", indemnizacion: "Indemnización",
+  sin_movimiento: "Sin movimiento", pendiente: "Pendiente muchos días", transportadora: "Problema de transportadora", indemnizacion: "Indemnización", devolucion: "Devolución",
 };
 
 /** Motivo recomendado según el pedido: sin guía → pendiente; novedad → transportadora; 10 días o más detenido → indemnización; el resto → sin movimiento. */
@@ -76,6 +76,8 @@ export function mensajeCas(motivo: MotivoCas, p: PedidoParaCaso, ahora: Date): s
       return `${ref}, transportadora ${transp}. El pedido presenta una novedad (estado "${p.estado}") hace ${dias} día(s). Solicito que ${transp} informe la causa real, confirme si la novedad fue solucionada y reprograme la entrega con fecha. Si el cliente fue contactado sin respuesta, indíquenme el soporte del intento. Gracias.`;
     case "indemnizacion":
       return `${ref}, transportadora ${transp}. El pedido lleva ${dias} día(s) sin ningún movimiento, superando el tiempo razonable de entrega. Solicito la apertura de la reclamación por pérdida o demora y el trámite de la indemnización correspondiente según las condiciones del servicio. Quedo atento a los soportes que necesiten de mi parte.`;
+    case "devolucion":
+      return `${ref}, transportadora ${transp}. El pedido figura devuelto (estado "${p.estado}") hace ${dias} día(s). Solicito que me informen el motivo real de la devolución, el último intento de entrega registrado y si la causa es atribuible a la transportadora. Si corresponde, pido abrir la reclamación y el trámite de indemnización o reembolso del flete según las condiciones del servicio. Quedo atento a los soportes que necesiten de mi parte.`;
     default:
       return `${ref}, transportadora ${transp}. El pedido no registra movimiento hace ${dias} día(s) (estado "${p.estado}"). Solicito el estado real de la guía, la ubicación actual del paquete y la nueva fecha de entrega. Si no hay respuesta en 24 horas, pido escalar el caso. Gracias.`;
   }
