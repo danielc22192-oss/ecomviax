@@ -43,7 +43,7 @@ test("clientes por confirmar: se apuntan por teléfono, se lee el texto, se borr
     if (ruta.startsWith("/contacts/")) return { id: 573001112233, page_id: 77, first_name: "Ana", tags: [{ id: 1, name: "Bienvenida Enviada" }] };
     return [];
   };
-  const m = manejadoresLucidbotSync(pool, { LUCIDBOT_API_TOKEN: "t", LUCIDBOT_BASE_URL: "http://x", LUCIDBOT_EMPRESA_ID: E }, () => leer, () => undefined)["lucidbot.sincronizar"]!;
+  const m = manejadoresLucidbotSync(pool, { LUCIDBOT_API_TOKEN: "t", LUCIDBOT_BASE_URL: "http://x", LUCIDBOT_EMPRESA_ID: E }, () => leer, async () => undefined, () => undefined)["lucidbot.sincronizar"]!;
   const trabajo = { company_id: E, id: "x", tipo: "lucidbot.sincronizar", payload: {}, intentos: 1 };
   await m(trabajo);
   assert.deepEqual(await q("select id_externo, textos from public.lucidbot_contactos where company_id=$1", [E]), [{ id_externo: "573001112233", textos: { "Agrupar mensajes": "Sí confirmo" } }]);
@@ -79,7 +79,7 @@ test("lucidbot.sincronizar guarda datos reales, aísla empresas, borra lo que ya
     if (ruta.startsWith("/contacts/")) return { id: Number(ruta.slice(10)), first_name: "C", last_sent: 1766458800000, last_interaction: 1766458900000, tags: [] };
     return [{ id: 1, name: "x" }];
   };
-  const m = manejadoresLucidbotSync(pool, { LUCIDBOT_API_TOKEN: "t", LUCIDBOT_BASE_URL: "http://x", LUCIDBOT_EMPRESA_ID: A }, () => leer, () => undefined)["lucidbot.sincronizar"]!;
+  const m = manejadoresLucidbotSync(pool, { LUCIDBOT_API_TOKEN: "t", LUCIDBOT_BASE_URL: "http://x", LUCIDBOT_EMPRESA_ID: A }, () => leer, async () => undefined, () => undefined)["lucidbot.sincronizar"]!;
   const trabajo = (company_id: string) => ({ company_id, id: "x", tipo: "lucidbot.sincronizar", payload: {}, intentos: 1 });
   await assert.rejects(m(trabajo(B)), /no está asignado/);
   await m(trabajo(A));

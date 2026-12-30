@@ -1,0 +1,39 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { clienteLucidbot, forma, parsearConversacion } from "./lucidbot_mensajes.js";
+
+test("parsea mensajes con dirección, fecha e id; adjuntos sin texto", () => {
+  const ms = parsearConversacion({ messages: [
+    { id: 9, direction: "incoming", text: "Hola, ¿ya salió mi pedido?", created_at: "2026-12-29T15:00:00Z" },
+    { id: "10", direction: "outgoing", content: { text: "Sí, va en camino" }, timestamp: 1798556400 },
+    { message_id: "11", sender: { type: "contact" }, attachments: [{ type: "image" }], date: "2026-12-29T16:00:00Z" },
+  ] });
+  assert.deepEqual(ms.map((m) => [m.clave, m.de, m.texto, m.adjunto]), [["9", "cliente", "Hola, ¿ya salió mi pedido?", null], ["10", "negocio", "Sí, va en camino", null], ["11", "cliente", null, "image"]]);
+  assert.equal(ms[1]!.enviadoEn, new Date(1798556400 * 1000).toISOString());
+});
+test("acepta booleanos de salida y lista suelta; sin id usa una huella estable", () => {
+  const a = parsearConversacion([{ is_outgoing: false, body: "x", created_at: "2026-12-29T15:00:00Z" }]);
+  const b = parsearConversacion([{ is_outgoing: false, body: "x", created_at: "2026-12-29T15:00:00Z" }]);
+  assert.equal(a[0]!.de, "cliente"); assert.equal(a[0]!.clave, b[0]!.clave);
+});
+test("una forma desconocida falla mostrando solo claves, sin datos del cliente", () => {
+  assert.throws(() => parsearConversacion({ rara: "Juan Pérez 3001234567" }), (e: Error) => /rara/.test(e.message) && !/Juan|3001234567/.test(e.message));
+  assert.throws(() => parsearConversacion({ messages: [{ text: "Juan", created_at: "2026-12-29T15:00:00Z" }] }), (e: Error) => /no trae quién/.test(e.message) && !/Juan/.test(e.message));
+  assert.ok(!/María|57/.test(forma("nombre: María 57")));
+});
+test("el cliente solo deja llamar get_conversation y no filtra el permiso", async () => {
+  const pedidos: string[] = [];
+  const f = (async (_: string, o: RequestInit) => {
+    const b = JSON.parse(String(o.body)) as { id?: number; method: string; params?: { name?: string } }; pedidos.push(b.params?.name ?? b.method);
+    if (b.id === undefined) return new Response(null, { status: 202 });
+    const result = b.method === "initialize" ? {} : { content: [{ type: "text", text: JSON.stringify({ messages: [] }) }] };
+    return new Response(JSON.stringify({ jsonrpc: "2.0", id: b.id, result }), { headers: { "content-type": "application/json" } });
+  }) as unknown as typeof fetch;
+  const llamar = clienteLucidbot("secreto", f);
+  await assert.rejects(llamar("send_message", {}), /no permitida/);
+  await assert.rejects(llamar("delete_contacts", {}), /no permitida/);
+  assert.deepEqual(await llamar("get_conversation", { contact_id: 1 }), { messages: [] });
+  assert.deepEqual(pedidos, ["initialize", "notifications/initialized", "get_conversation"]);
+  const mal = clienteLucidbot("secreto", (async () => new Response("no", { status: 401 })) as unknown as typeof fetch);
+  await assert.rejects(mal("get_conversation", {}), (e: Error) => /401/.test(e.message) && !e.message.includes("secreto"));
+});
