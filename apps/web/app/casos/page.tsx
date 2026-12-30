@@ -181,19 +181,7 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
         {error && <p role="alert" className="error">No se pudo completar la acción. Revisa tu rol.</p>}
 
         <CentroResolucion items={items} casos={casosFila} busqueda={busqueda}
-          formulario={<>
-        {pedidos?.length ? (
-          <section className="tarjeta" aria-label="Abrir caso">
-            <h2>Abrir un caso</h2>
-            <form action={abrirCaso} className="formulario">
-              <label>Pedido<select name="pedido">{pedidos.map((p) => <option key={p.id} value={p.id}>{p.id_externo} · {p.estado}</option>)}</select></label>
-              <label>Tipo<select name="tipo">{Object.entries(TIPOS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-              <label>Título<input name="titulo" required minLength={3} maxLength={140} /></label>
-              <button type="submit">Abrir caso</button>
-            </form>
-          </section>
-        ) : <p className="suave">Primero activa la conexión simulada en <a href="/pedidos">Pedidos</a>.</p>}
-          </>}
+          pedidos={(pedidos ?? []).map((p) => ({ id: p.id, label: `${p.id_externo} · ${p.estado}` }))}
           notas={<>
         {casos?.map((c) => {
           const pedido = Array.isArray(c.pedidos) ? c.pedidos[0] : c.pedidos;
