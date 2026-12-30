@@ -28,6 +28,10 @@ export const INDEMNIZACION_H = 24 * 10;      // 10 días sin movimiento: posible
 const horasDesde = (iso: string, ahora: Date) => Math.max(0, Math.floor((ahora.getTime() - new Date(iso).getTime()) / 3_600_000));
 export const etiquetaTiempo = (h: number) => (h < 48 ? `${h} h` : `${Math.floor(h / 24)} d`);
 
+const RE_RECHAZO = /RECHAZ|REHUS|SE NEG|NO QUIERE|NO RECIBE|NO ACEPT|DESISTI|CLIENTE NO DESEA/;
+/** El historial dice que el destinatario no quiso recibir: ese pedido no es culpa de la transportadora y no genera caso. */
+export const rechazoDelDestinatario = (historial: PasoHistorial[]) => historial.some((h) => RE_RECHAZO.test(h.estado_externo.toUpperCase()));
+
 /** Deduce, del historial de Dropi, qué pudo pasar antes de la devolución. Devuelve null si no hay pistas. */
 export function posibleCausaDevolucion(historial: PasoHistorial[]): string | null {
   const textos = historial.map((h) => h.estado_externo.toUpperCase());
@@ -41,6 +45,7 @@ export function posibleCausaDevolucion(historial: PasoHistorial[]): string | nul
 
 export function clasificarSeguimiento(p: PedidoParaCaso & { estadoExterno?: string | null }, historial: PasoHistorial[], ahora: Date): ItemSeguimiento | null {
   if (p.estado === "cancelado" || p.estado === "entregado") return null;
+  if (rechazoDelDestinatario(historial)) return null;
   if (p.estado === "devuelto") {
     const horas = horasDesde(p.actualizadoExterno, ahora);
     if (horas > DEVUELTO_VIGENTE_H) return null;
@@ -57,7 +62,8 @@ export function clasificarSeguimiento(p: PedidoParaCaso & { estadoExterno?: stri
   if (!s) return null;
   const base = { horas: s.horas, etiqueta: etiquetaTiempo(s.horas), critico: s.urgencia === "alta", titulo: s.titulo, queOcurre: s.motivo, queHacer: s.solucion, posibleCausa: null };
   if (p.estado === "pendiente" || p.estado === "confirmado" || p.estado === "en_preparacion") {
-    if (!p.guia) return { ...base, tipo: "proveedor", tipoCaso: "retraso", motivoCas: "pendiente" };
+    // Solo cuentan los demorados por la transportadora: sin guía todavía no es de ella (proveedor), así que no genera caso.
+    if (!p.guia) return null;
   }
   if (s.horas >= INDEMNIZACION_H)
     return { ...base, tipo: "indemnizacion", tipoCaso: "retraso", motivoCas: "indemnizacion", critico: true,

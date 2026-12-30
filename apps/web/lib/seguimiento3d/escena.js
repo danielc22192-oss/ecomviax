@@ -42,7 +42,7 @@ export function iniciarSeguimiento(canvas, contenedor, { camiones, intro, alEleg
   const nVia = Math.min(5, Math.max(3, camiones.length));
   const camionesVia = Array.from({ length: nVia }, (_, i) => {
     const c = camiones[i % Math.max(1, camiones.length)];
-    const t = crearCamion({ alerta: c && !c.critico ? AMBAR : ROJO, contenedor: [0x3560d8, 0x2c58c8, 0x4a72e0, 0x2f55c8, 0x3b66d6][i] });
+    const t = crearCamion({ transportadora: c && c.transportadora, alerta: c && !c.critico ? AMBAR : ROJO, contenedor: [0x3560d8, 0x2c58c8, 0x4a72e0, 0x2f55c8, 0x3b66d6][i] });
     t.scale.setScalar(1.4); t.rotation.y = Math.PI + (i % 2 ? 0.015 : -0.015); via.add(t); return { t, x: puestos[i][0], z: puestos[i][1] };
   });
 
@@ -62,7 +62,7 @@ export function iniciarSeguimiento(canvas, contenedor, { camiones, intro, alEleg
     if (!c.xy) return;
     const k = c.xy.join(","); const n = (usadas[k] = (usadas[k] || 0) + 1) - 1;
     const col = c.critico ? ROJO : AMBAR;
-    const t = crearCamion({ alerta: col }); t.scale.setScalar(0.2);
+    const t = crearCamion({ alerta: col, transportadora: c.transportadora }); t.scale.setScalar(0.2);
     const p = new THREE.Vector3((c.xy[0] - OX) * ESCALA + n * 1.6, -(c.xy[1] - OY) * ESCALA + n * 0.8, 0.4).applyEuler(relieve.rotation);
     t.position.copy(p); t.rotation.y = Math.PI * 0.8 + i * 0.7; mapa.add(t);
     const haz = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3, 8), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5 })); haz.position.copy(p).add(new THREE.Vector3(0, 1.6, 0)); mapa.add(haz);

@@ -29,7 +29,7 @@ export function Seguimiento3D({ items }: { items: ItemMapa[] }) {
     import("@/lib/seguimiento3d/escena.js").then(({ iniciarSeguimiento }) => {
       if (!vivo || !lienzo.current || !caja.current) return;
       const m = iniciarSeguimiento(lienzo.current, caja.current, {
-        camiones: items.map((it) => ({ ciudad: it.ciudad, etiqueta: it.etiqueta, critico: it.critico, xy: it.xy })),
+        camiones: items.map((it) => ({ transportadora: it.transportadora, ciudad: it.ciudad, etiqueta: it.etiqueta, critico: it.critico, xy: it.xy })),
         intro: intro && items.length > 0, alElegir: (i) => setElegido(i),
         alMapa: () => { sessionStorage.setItem(CLAVE_INTRO, "1"); setFase("mapa"); }, alRendirse: () => setSin3d(true),
       });
