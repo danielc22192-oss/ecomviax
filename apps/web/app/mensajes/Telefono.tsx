@@ -56,7 +56,8 @@ function Interior({ p, plantillas, cerrar }: { p: Persona; plantillas: Familia[]
         <div className="tel-chat" ref={fondo} tabIndex={0} role="log" aria-label="Conversación" aria-busy={charla === null}>
           {charla === null && <><i className="tel-hueso" /><i className="tel-hueso mio" /><i className="tel-hueso" /></>}
           {charla === "falla" && <p className="tel-aviso" role="alert">No se pudo abrir la conversación. <button type="button" onClick={() => { setCharla(null); setVuelta((n) => n + 1); }}>Intentar de nuevo</button></p>}
-          {c && !c.conTexto && <p className="tel-aviso">Por ahora LucidBot solo nos dice cuándo se escribió, no el texto. Está completo en su chat.{c.chat && <> <a href={c.chat} target="_blank" rel="noopener noreferrer">Leerlo en LucidBot</a></>}</p>}
+          {c && !c.conTexto && c.trayendo && <p className="tel-aviso">Trayendo los mensajes de LucidBot. Aparecen aquí en unos minutos.</p>}
+          {c && !c.conTexto && !c.trayendo && <p className="tel-aviso">Por ahora LucidBot solo nos dice cuándo se escribió, no el texto. Está completo en su chat.{c.chat && <> <a href={c.chat} target="_blank" rel="noopener noreferrer">Leerlo en LucidBot</a></>}</p>}
           {c?.burbujas.map((b, i, l) => <Fragment key={i}>
             {(i === 0 || dia(l[i - 1]!.fecha) !== dia(b.fecha)) && <p className="tel-dia">{dia(b.fecha)}</p>}
             <Mensaje b={b} />

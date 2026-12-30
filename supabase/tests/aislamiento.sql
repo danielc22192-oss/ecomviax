@@ -305,6 +305,32 @@ select public.lucidbot_oauth_desconectar();
 reset role;
 insert into resultados select 'lucidbot_oauth_desconectar_borra', not exists (select 1 from vault.secrets where name like 'lucidbot_refresh_%'), 'secreto borrado';
 
+-- 7b. Mensajes de LucidBot: el worker escribe solo en su empresa; los usuarios leen solo los de su empresa.
+set local role ecomviax_worker;
+select app.fijar_empresa('00000000-0000-0000-0000-00000000000a');
+insert into public.lucidbot_mensajes (company_id, contacto_id, clave, de, texto, enviado_en) values ('00000000-0000-0000-0000-00000000000a', 'c1', 'm1', 'cliente', 'hola', now());
+do $$ begin
+  insert into public.lucidbot_mensajes (company_id, contacto_id, clave, de, texto, enviado_en) values ('00000000-0000-0000-0000-00000000000b', 'c1', 'm1', 'cliente', 'x', now());
+  insert into resultados values ('lucidbot_mensajes_worker_no_escribe_otra', false, 'escribió en B');
+exception when insufficient_privilege then
+  insert into resultados values ('lucidbot_mensajes_worker_no_escribe_otra', true, 'bloqueado');
+end $$;
+reset role;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
+set local role authenticated;
+insert into resultados select 'lucidbot_mensajes_empresa_ve_los_suyos', (select count(*) from public.lucidbot_mensajes) = 1, 've 1';
+do $$ begin
+  insert into public.lucidbot_mensajes (company_id, contacto_id, clave, de, texto, enviado_en) values ('00000000-0000-0000-0000-00000000000a', 'c2', 'm2', 'cliente', 'x', now());
+  insert into resultados values ('lucidbot_mensajes_usuario_no_escribe', false, 'escribió');
+exception when insufficient_privilege then
+  insert into resultados values ('lucidbot_mensajes_usuario_no_escribe', true, 'bloqueado');
+end $$;
+reset role;
+select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000d1","role":"authenticated"}', true);
+set local role authenticated;
+insert into resultados select 'lucidbot_mensajes_otra_empresa_no_ve', (select count(*) from public.lucidbot_mensajes) = 0, 'aislado';
+reset role;
+
 -- 8. Revisión automática de todas las tablas de public: RLS activo y forzado, con políticas, y company_id (salvo excepciones)
 insert into resultados
 select 'rls_activo_y_forzado_en_todas', coalesce(bool_and(c.relrowsecurity and c.relforcerowsecurity

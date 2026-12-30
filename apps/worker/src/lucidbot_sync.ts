@@ -3,6 +3,7 @@
 import { conEmpresa, type Pool } from "./db.js";
 import type { Manejador, Trabajo } from "./handlers.js";
 import { sincronizarDatos } from "./lucidbot_datos.js";
+import { vueltaMensajes } from "./lucidbot_mensajes.js";
 
 export interface Elemento { id: string; nombre: string }
 export interface Catalogo { etiqueta: Elemento[]; flujo: Elemento[]; campo: Elemento[] }
@@ -77,6 +78,7 @@ export function manejadoresLucidbotSync(
   pool: Pool,
   env: NodeJS.ProcessEnv = process.env,
   crearLector: (base: string, token: string) => Leer = lectorHttp,
+  leerTextos: (empresa: string, log: (m: string, e?: Record<string, unknown>) => void) => Promise<void> = (e, l) => vueltaMensajes(pool, e, l),
   log: (m: string, e?: Record<string, unknown>) => void = (m, e) => console.log(JSON.stringify({ at: new Date().toISOString(), service: "worker", message: m, ...e })),
 ): Record<string, Manejador> {
   return {
@@ -90,6 +92,8 @@ export function manejadoresLucidbotSync(
         const r = await sincronizarDatos(pool, t.company_id, leer);
         await guardarCatalogo(pool, t.company_id, catalogo);   // al final: deja el vínculo en "ok" solo si todo se leyó
         log("lucidbot sincronizado", { ...r });
+        // Después de los contactos (de ahí sale quién tuvo actividad nueva). Solo si conectó conversaciones; nunca lanza.
+        await leerTextos(t.company_id, log);
       } catch (e) {
         // No se relanza: el error queda visible en Integraciones y la siguiente vuelta (10 min) lo vuelve a intentar.
         const mensaje = e instanceof Error ? e.message : "error desconocido";

@@ -52,7 +52,7 @@ export default async function Integraciones({ searchParams }: { searchParams: Pr
 
   const { data: vinculo } = await supabase.from("lucidbot_vinculo").select("estado, ultima_sincronizacion, ultimo_error, flujos, oportunidades, contactos, contactos_pendientes").maybeSingle();
 
-  const { data: charlas } = await supabase.from("lucidbot_oauth").select("estado").maybeSingle();
+  const { data: charlas } = await supabase.from("lucidbot_oauth").select("estado, mensajes_estado, mensajes_error, mensajes_en").maybeSingle();
   const conCharlas = charlas?.estado === "conectada";
 
   const { count: pedidosShopify } = await supabase.from("pedidos_shopify").select("id", { count: "exact", head: true });
@@ -95,7 +95,8 @@ export default async function Integraciones({ searchParams }: { searchParams: Pr
             <p className="suave">Lee cada 10 minutos el CRM, las etiquetas y la hora del último mensaje. El texto del último mensaje solo se lee de los clientes por confirmar. Nada se envía sin tu clic.{vinculo?.ultima_sincronizacion ? ` Última lectura: ${fecha(vinculo.ultima_sincronizacion)}.` : ""}</p>
             <div className="integ-acciones"><form action={vincularLucidbot}><button type="submit">{vinculo ? "Sincronizar ahora" : "Vincular LucidBot"}</button></form></div>
             <div className="integ-extra"><h4>Conversaciones</h4>
-              <p className="suave">{conCharlas ? "ECOMVIAX tiene permiso de LucidBot. Todavía no lee ninguna conversación." : "Inicias sesión en LucidBot y autorizas a ECOMVIAX. El permiso de LucidBot es uno solo y lo cubre todo; ECOMVIAX lo usa únicamente para leer."}</p>
+              <p className="suave">{conCharlas ? (charlas?.mensajes_estado === "ok" ? `Lee el texto de las conversaciones cada 10 minutos, solo para mostrarlo en Mensajes. Última lectura: ${fecha(charlas.mensajes_en!)}.` : charlas?.mensajes_estado === "error" ? "Falló la última lectura de conversaciones." : "Permiso listo. La primera lectura de conversaciones llega en los próximos 10 minutos.") : "Inicias sesión en LucidBot y autorizas a ECOMVIAX. El permiso de LucidBot es uno solo y lo cubre todo; ECOMVIAX lo usa únicamente para leer."}</p>
+              {conCharlas && charlas?.mensajes_estado === "error" && <p className="error">{charlas.mensajes_error}</p>}
               <form action={conCharlas ? desconectarConversaciones : conectarConversaciones}><button type="submit" className={conCharlas ? "peligro" : undefined}>{conCharlas ? "Quitar permiso" : "Conectar conversaciones"}</button></form></div>
           </Tarjeta>
           <Tarjeta logo="lucidsales" nombre="Lucid Sales" para="Subida de pedidos y plantillas" estado={process.env.LUCIDSALES_API_KEY ? "Clave guardada" : "Falta la clave"} tono={process.env.LUCIDSALES_API_KEY ? "ok" : "espera"}>

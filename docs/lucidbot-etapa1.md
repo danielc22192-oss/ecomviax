@@ -44,7 +44,15 @@ Objetivo: recibir y guardar los avisos (webhooks) de LucidBot para el futuro "Ag
 ## LucidBot por MCP (29-dic-2026)
 - Servidor oficial: `https://panel.lucidbot.co/mcp/` (OAuth con PKCE, permiso único `mcp:tools`, protocolo 2025-11-25). ECOMVIAX se conecta directo, sin Claude, desde Integraciones → Conectar conversaciones.
 - El permiso renovable va cifrado a Vault (`lucidbot_oauth`, migración `20261229200000_lucidbot_mcp.sql`). Al conectar se guarda la lista de funciones que ofrece LucidBot; todavía no se ejecuta ninguna.
-- Pendiente: confirmar en esa lista si entrega el historial, y entonces leerlo desde el worker con una lista cerrada de funciones de lectura.
+- Al conectar, LucidBot ofreció 267 funciones (lectura y escritura). Se guarda solo un resumen de cada una (nombre, descripción corta, nombres de campos, si solo lee), porque la lista completa pasa de 500 KB.
+
+## Texto real de las conversaciones (30-dic-2026)
+- El worker (`apps/worker/src/lucidbot_mensajes.ts`) usa UNA sola función del MCP: `get_conversation` (solo lectura, "one page of message text and attachment types, newest first"). Cualquier otra función queda bloqueada en el código.
+- Corre dentro de `lucidbot.sincronizar` (cada 10 min), después de leer los contactos: pide el texto solo de quienes tuvieron actividad nueva (`lucidbot_contactos.mensajes_hasta`), máx. 40 personas por vuelta, 50 mensajes por persona, últimos 60 días.
+- Se guarda en `lucidbot_mensajes` (migración `20261230100000_lucidbot_mensajes.sql`): RLS por empresa, solo el worker escribe, se borra lo de más de 60 días y todo al quitar el permiso. De los adjuntos solo se guarda el tipo, sin enlace.
+- El permiso de acceso se pide con el renovable de Vault y el renovable nuevo se guarda de inmediato (`app.lucidbot_refresh_rotar`).
+- La forma exacta de la respuesta de `get_conversation` no está documentada: el lector acepta JSON o `structuredContent` y varias claves comunes. Si no la entiende, falla mostrando solo las claves (sin datos de clientes) en Integraciones y en el log.
+- El teléfono de Mensajes muestra esos mensajes reales y, entre ellos, los hitos (pedido, envíos, etapas). Sin texto leído sigue como antes.
 
 ## Lucid Sales
 - API oficial: https://panel.lucidsales.co/b/swagger/ (clave en `Authorization`, sin Bearer). Permite leer productos y crear, cambiar, confirmar o cancelar pedidos. No permite leer pedidos ni enviar plantillas.
