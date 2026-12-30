@@ -1,12 +1,12 @@
 // Revisiones programadas de Logística (9 am, 2 pm y 5 pm, hora de Colombia). Reglas fijas, sin IA y SOLO lectura de lo ya sincronizado:
 // crean avisos en `avisos_logistica`; no envían nada a clientes. Idempotente: revisar varias veces no duplica avisos.
-import { causaFaltaEnDropi, colorHuella, proximaRevision } from "@ecomviax/core";
+import { causaFaltaEnDropi, colorHuella, mensajeCas, motivoRecomendado, NOMBRE_MOTIVO, PREFIJO_MENSAJE_CAS, proximaRevision, sugerirCaso, type EstadoPedido } from "@ecomviax/core";
 import { conEmpresa, type Pool } from "./db.js";
 import type { Manejador, Trabajo } from "./handlers.js";
 
 type Tipo = "shopify_sin_dropi" | "en_reparto" | "oficina_esperando" | "sin_confirmar";
 interface Candidato { tipo: Tipo; pedido?: string; shopify?: string; detalle: string; llamar: boolean }
-export interface ResultadoRevision { creados: number; resueltos: number; abiertos: number }
+export interface ResultadoRevision { creados: number; resueltos: number; abiertos: number; casosCreados: number; casosResueltos: number }
 
 const GRACIA_SHOPIFY_H = 1;     // un pedido recién hecho aún puede estar subiéndose a Dropi
 const SIN_CONFIRMAR_H = 2;      // pendiente de confirmar desde hace más de 2 horas
@@ -62,8 +62,33 @@ export async function revisarLogistica(pool: Pool, empresa: string): Promise<Res
     let resueltos = 0;
     for (const v of vivos) if (!siguen.has(clave(v.tipo, v.pedido_id, v.shopify_id)))
       resueltos += (await c.query("update public.avisos_logistica set estado = 'resuelto', resuelto_en = now() where id = $1", [v.id])).rowCount ?? 0;
-    return { creados, resueltos, abiertos: siguen.size };
+    const { casosCreados, casosResueltos } = await generarCasos(c);
+    return { creados, resueltos, abiertos: siguen.size, casosCreados, casosResueltos };
   });
+}
+
+/** Casos automáticos: un caso por pedido que cumple las reglas fijas (24 h / 72 h, sin guía, novedad). Sin IA; no envía nada a Dropi. */
+async function generarCasos(c: { query: <R>(sql: string, p?: unknown[]) => Promise<{ rows: R[]; rowCount: number | null }> }) {
+  const ahora = new Date();
+  const vivos = await c.query<{ id: string; id_externo: string; estado: string; guia: string | null; transportadora: string | null; creado_externo: Date; actualizado_externo: Date }>(
+    `select id, id_externo, estado, guia, transportadora, creado_externo, actualizado_externo from public.pedidos
+      where estado not in ('entregado','devuelto','cancelado')`);
+  let casosCreados = 0;
+  for (const p of vivos.rows) {
+    const pc = { idExterno: p.id_externo, estado: p.estado as EstadoPedido, guia: p.guia, transportadora: p.transportadora,
+      creadoExterno: new Date(p.creado_externo).toISOString(), actualizadoExterno: new Date(p.actualizado_externo).toISOString() };
+    const s = sugerirCaso(pc, ahora);
+    if (!s) continue;
+    const motivo = motivoRecomendado(pc, ahora);
+    const notas = [
+      `Caso creado automáticamente. Motivo: ${s.motivo} Solución sugerida: ${s.solucion} (Caso interno de ECOMVIAX; en Dropi se abre con el botón flotante.)`,
+      `${PREFIJO_MENSAJE_CAS} (${NOMBRE_MOTIVO[motivo]}): ${mensajeCas(motivo, pc, ahora)}`,
+    ];
+    const r = await c.query<{ id: string | null }>("select app.crear_caso_automatico($1, $2, $3, $4) as id", [p.id, s.tipo, s.titulo, notas]);
+    if (r.rows[0]?.id) casosCreados++;
+  }
+  const cerrados = await c.query<{ n: number }>("select app.resolver_casos_automaticos() as n");
+  return { casosCreados, casosResueltos: Number(cerrados.rows[0]?.n ?? 0) };
 }
 
 /** Cola `logistica.revisar`: revisa y se reprograma sola para la próxima de las 9, 14 o 17 (hora de Colombia). */
