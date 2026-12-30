@@ -6,7 +6,8 @@ import { Huella } from "../_componentes/Huella";
 import { Transportadora } from "../_componentes/Transportadora";
 import { clasificarSeguimiento, DEVUELTO_VIGENTE_H, instruccionClaude, ordenarSeguimiento, PREFIJO_MENSAJE_CAS, recomendarTransportadora, type EstadoPedido, type PedidoFinalizado } from "@ecomviax/core";
 import { CIUDADES } from "@/lib/colombia";
-import { Seguimiento3D, type ItemMapa } from "./Seguimiento3D";
+import type { ItemMapa } from "./Seguimiento3D";
+import { CentroResolucion, type Busqueda, type CasoFila } from "./CentroResolucion";
 import { centro, type Veredicto } from "@/lib/confirmacion";
 import { CentroConfirmacion, type PorConfirmar } from "./CentroConfirmacion";
 import { contactosPorConfirmar } from "./datosConfirmacion";
@@ -28,8 +29,8 @@ const PROXIMAMENTE: Record<string, string> = {
 
 const RESUMEN: [string, Veredicto[]][] = [["confirmaron", ["confirmado"]], ["respondieron sin confirmar", ["respondio"]], ["sin responder", ["sin_respuesta"]], ["sin plantilla", ["sin_plantilla"]], ["con falla", ["falla"]], ["no interesados", ["rechazado"]], ["sin datos en LucidBot", ["sin_datos"]]];
 
-export default async function Casos({ searchParams }: { searchParams: Promise<{ error?: string; v?: string }> }) {
-  const { error, v } = await searchParams;
+export default async function Casos({ searchParams }: { searchParams: Promise<{ error?: string; v?: string; q?: string }> }) {
+  const { error, v, q } = await searchParams;
   const vista: string = PESTANAS.some(([id]) => id === v) ? v! : "seguimiento";
   if (vista === "alertas") {
     const supabase = await crearClienteServidor();
@@ -159,6 +160,16 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
     queOcurre: r.queOcurre, queHacer: r.queHacer, posibleCausa: r.posibleCausa, motivoCas: r.motivoCas,
   }));
 
+  const casosFila: CasoFila[] = (casos ?? []).map((c) => ({ id: c.id, estado: c.estado as CasoFila["estado"], titulo: c.titulo, pedido: (Array.isArray(c.pedidos) ? c.pedidos[0] : c.pedidos)?.id_externo ?? null, fecha: fecha(c.creado_en) }));
+  // Seguimiento rápido: busca por N° de pedido o guía (coincidencia exacta, solo dentro de la empresa por RLS).
+  let busqueda: Busqueda = null;
+  const termino = (q ?? "").trim().slice(0, 60);
+  if (termino) {
+    const { data: hallado } = await supabase.from("pedidos").select("id, id_externo, estado, guia, transportadora, cliente_ciudad").or(`id_externo.eq.${termino.replace(/[^\w.\-#]/g, "")},guia.eq.${termino.replace(/[^\w.\-#]/g, "")}`).limit(1).maybeSingle();
+    const { data: hist } = hallado ? await supabase.from("pedido_historial").select("estado_externo, ocurrido_en").eq("pedido_id", hallado.id).order("ocurrido_en", { ascending: false }).limit(5) : { data: [] };
+    busqueda = { q: termino, pedido: hallado ? { id_externo: hallado.id_externo, estado: hallado.estado, guia: hallado.guia, transportadora: hallado.transportadora, ciudad: hallado.cliente_ciudad, historial: (hist ?? []).map((h) => ({ estado: h.estado_externo, fecha: fecha(h.ocurrido_en) })) } : null };
+  }
+
   return (
     <div className="app">
       <Menu activo="logistica" />
@@ -168,9 +179,9 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
         
         {error && <p role="alert" className="error">No se pudo completar la acción. Revisa tu rol.</p>}
 
-        <Seguimiento3D items={items} />
+        <CentroResolucion items={items} casos={casosFila} busqueda={busqueda} />
 
-        <details className="sg-mas"><summary>Abrir un caso a mano y ver casos con sus notas</summary>
+        <details className="sg-mas" id="sg-mas"><summary>Abrir un caso a mano y ver casos con sus notas</summary>
         {pedidos?.length ? (
           <section className="tarjeta" aria-label="Abrir caso">
             <h2>Abrir un caso</h2>
