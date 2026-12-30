@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { clienteLucidbot, forma, parsearConversacion } from "./lucidbot_mensajes.js";
+import { clienteLucidbot, elegirCuenta, ErrorHerramienta, forma, parsearConversacion } from "./lucidbot_mensajes.js";
 
 test("parsea mensajes con dirección, fecha e id; adjuntos sin texto", () => {
   const ms = parsearConversacion({ messages: [
@@ -36,4 +36,18 @@ test("el cliente solo deja llamar get_conversation y no filtra el permiso", asyn
   assert.deepEqual(pedidos, ["initialize", "notifications/initialized", "get_conversation"]);
   const mal = clienteLucidbot("secreto", (async () => new Response("no", { status: 401 })) as unknown as typeof fetch);
   await assert.rejects(mal("get_conversation", {}), (e: Error) => /401/.test(e.message) && !e.message.includes("secreto"));
+});
+test("elige la cuenta vinculada, o la única que haya", () => {
+  assert.equal(elegirCuenta({ accounts: [{ account_id: "11" }, { account_id: "22" }] }, "22"), "22");
+  assert.equal(elegirCuenta([{ id: 7 }], null), "7");
+  assert.throws(() => elegirCuenta({ accounts: [{ id: "1" }, { id: "2" }] }, "3"), /2 cuentas/);
+});
+test("un error de LucidBot se guarda legible pero sin números", async () => {
+  const f = (async (_: string, o: RequestInit) => {
+    const b = JSON.parse(String(o.body)) as { id?: number; method: string };
+    if (b.id === undefined) return new Response(null, { status: 202 });
+    const result = b.method === "initialize" ? {} : { isError: true, content: [{ type: "text", text: "Contact 3001234567 not found in account_id 55." }] };
+    return new Response(JSON.stringify({ jsonrpc: "2.0", id: b.id, result }), { headers: { "content-type": "application/json" } });
+  }) as unknown as typeof fetch;
+  await assert.rejects(clienteLucidbot("t", f)("get_conversation", {}), (e: Error) => e instanceof ErrorHerramienta && e.message === "LucidBot: Contact # not found in account_id #.");
 });
