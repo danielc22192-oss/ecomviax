@@ -1,13 +1,18 @@
 // Texto real de las conversaciones, leído del MCP oficial de LucidBot (https://panel.lucidbot.co/mcp/).
-// SOLO LECTURA: la única herramienta permitida es `get_conversation` ("Read one page of message text and attachment types").
+// SOLO LECTURA: las únicas herramientas permitidas son `list_accounts` (qué cuenta de negocio usar) y `get_conversation` ("Read one page of message text and attachment types").
 // Ninguna herramienta que envíe, cambie o borre algo puede llamarse desde aquí.
 import { createHash } from "node:crypto";
 import { conEmpresa, type Pool } from "./db.js";
 
 export const LUCIDBOT = "https://panel.lucidbot.co";
 export const LUCIDBOT_MCP = `${LUCIDBOT}/mcp/`;
-const PERMITIDAS: ReadonlySet<string> = new Set(["get_conversation"]);
+const PERMITIDAS: ReadonlySet<string> = new Set(["list_accounts", "get_conversation"]);
 const VERSION = "2025-11-25";                  // la misma que usa la conexión web (la que LucidBot declara)
+
+/** Error que LucidBot devolvió al ejecutar una herramienta (no de red ni de permiso). */
+export class ErrorHerramienta extends Error {}
+/** Los mensajes de error de LucidBot se guardan sin números: podrían traer ids o teléfonos. */
+export const sinNumeros = (t: string): string => t.replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
 
 export type Llamar = (herramienta: string, argumentos: Record<string, unknown>) => Promise<unknown>;
 
@@ -37,7 +42,7 @@ export function clienteLucidbot(token: string, f: typeof fetch = fetch): Llamar 
     }
     const res = (await pedir("tools/call", { name: herramienta, arguments: argumentos })) as { isError?: boolean; structuredContent?: unknown; content?: { type: string; text?: string }[] };
     const texto = (res.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("\n");
-    if (res.isError) throw new Error(`LucidBot: ${forma(texto)}`);
+    if (res.isError) throw new ErrorHerramienta(`LucidBot: ${sinNumeros(texto).slice(0, 250)}`);
     if (res.structuredContent !== undefined && res.structuredContent !== null) return res.structuredContent;
     try { return JSON.parse(texto) as unknown; } catch { return texto; }
   };
@@ -94,7 +99,7 @@ function lista(v: unknown): unknown[] | null {
   if (Array.isArray(v)) return v;
   if (!v || typeof v !== "object") return null;
   const o = v as Record<string, unknown>;
-  for (const k of ["messages", "items", "data", "results", "conversation", "history"]) { const l = lista(o[k]); if (l) return l; }
+  for (const k of ["messages", "items", "data", "results", "conversation", "history", "accounts"]) { const l = lista(o[k]); if (l) return l; }
   return null;
 }
 
@@ -129,15 +134,37 @@ export async function accesoLucidbot(pool: Pool, empresa: string, f: typeof fetc
   return j.access_token;
 }
 
+/** La cuenta de negocio para las llamadas: la misma que la API de LucidBot (lucidbot_vinculo.cuenta) o, si hay una sola, esa. */
+export function elegirCuenta(v: unknown, preferida: string | null): string {
+  const ids = (lista(v) ?? (v && typeof v === "object" ? [v] : [])).map((a) => {
+    const o = a && typeof a === "object" ? (a as Record<string, unknown>) : {};
+    const id = o.account_id ?? o.id ?? o.accountId;
+    return typeof id === "string" || typeof id === "number" ? String(id) : null;
+  }).filter((x): x is string => !!x);
+  if (preferida && ids.includes(preferida)) return preferida;
+  if (ids.length === 1) return ids[0]!;
+  throw new Error(ids.length ? `LucidBot ofrece ${ids.length} cuentas y ninguna coincide con la vinculada` : `list_accounts devolvió una forma que no se pudo leer: ${forma(v)}`);
+}
+
 /** Lee el texto de quienes tuvieron actividad nueva (máx. `tope` personas por vuelta, últimos 60 días) y lo guarda. */
 export async function leerMensajes(pool: Pool, empresa: string, llamar: Llamar, tope = 40): Promise<{ personas: number; mensajes: number }> {
   const pendientes = await conEmpresa(pool, empresa, async (c) => (await c.query<{ id_externo: string; ultima_interaccion: string }>(
     `select id_externo, ultima_interaccion from public.lucidbot_contactos
       where ultima_interaccion > now() - interval '60 days' and (mensajes_hasta is null or ultima_interaccion > mensajes_hasta)
       order by ultima_interaccion desc limit $1`, [tope])).rows);
+  if (!pendientes.length) return { personas: 0, mensajes: 0 };
+  const preferida = await conEmpresa(pool, empresa, async (c) => (await c.query<{ cuenta: string | null }>("select cuenta::text as cuenta from public.lucidbot_vinculo where company_id = $1", [empresa])).rows[0]?.cuenta ?? null);
+  const cuenta = elegirCuenta(await llamar("list_accounts", { limit: 50 }), preferida);
+  // El tipo de contact_id no está documentado: primero como número y, si LucidBot lo rechaza, como texto.
+  let comoTexto = false;
+  const leer = async (id: string): Promise<unknown> => {
+    if (comoTexto || !/^\d+$/.test(id)) return llamar("get_conversation", { contact_id: id, limit: 50, account_id: cuenta });
+    try { return await llamar("get_conversation", { contact_id: Number(id), limit: 50, account_id: cuenta }); }
+    catch (e) { if (!(e instanceof ErrorHerramienta)) throw e; comoTexto = true; return llamar("get_conversation", { contact_id: id, limit: 50, account_id: cuenta }); }
+  };
   let mensajes = 0;
   for (const p of pendientes) {
-    const ms = parsearConversacion(await llamar("get_conversation", { contact_id: /^\d+$/.test(p.id_externo) ? Number(p.id_externo) : p.id_externo, limit: 50 }));
+    const ms = parsearConversacion(await leer(p.id_externo));
     await conEmpresa(pool, empresa, async (c) => {
       for (const m of ms) await c.query(
         `insert into public.lucidbot_mensajes (company_id, contacto_id, clave, de, texto, adjunto, enviado_en) values ($1,$2,$3,$4,$5,$6,$7)
