@@ -4,11 +4,13 @@ import { Menu } from "../_componentes/Menu";
 import { CopiarMensaje } from "../_componentes/CopiarMensaje";
 import { Huella } from "../_componentes/Huella";
 import { Transportadora } from "../_componentes/Transportadora";
-import { instruccionClaude, mensajeCas, MOTIVOS_CAS, motivoRecomendado, NOMBRE_MOTIVO, PREFIJO_MENSAJE_CAS, recomendarTransportadora, sugerirCaso, type EstadoPedido, type PedidoFinalizado } from "@ecomviax/core";
+import { clasificarSeguimiento, DEVUELTO_VIGENTE_H, instruccionClaude, ordenarSeguimiento, PREFIJO_MENSAJE_CAS, recomendarTransportadora, type EstadoPedido, type PedidoFinalizado } from "@ecomviax/core";
+import { CIUDADES } from "@/lib/colombia";
+import { Seguimiento3D, type ItemMapa } from "./Seguimiento3D";
 import { centro, type Veredicto } from "@/lib/confirmacion";
 import { CentroConfirmacion, type PorConfirmar } from "./CentroConfirmacion";
 import { contactosPorConfirmar } from "./datosConfirmacion";
-import { abrirCaso, anotarCaso, cambiarEstadoCaso, crearCasoSugerido } from "./actions";
+import { abrirCaso, anotarCaso, cambiarEstadoCaso } from "./actions";
 
 export const dynamic = "force-dynamic";
 
@@ -133,20 +135,29 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
     .select("id, tipo, estado, titulo, creado_en, pedidos(id_externo), caso_notas(id, texto, creada_en)").order("actualizado_en", { ascending: false }).limit(50);
   const { data: pedidos } = await supabase.from("pedidos").select("id, id_externo, estado").order("actualizado_externo", { ascending: false }).limit(50);
 
-  // Detección sin IA: pedidos sin movimiento (24/72 h) o pendientes sin guía (24 h) que aún no tienen un caso abierto.
+  // Seguimiento: pedidos que necesitan intervención (reglas fijas, sin IA) que aún no tienen un caso abierto.
   const { data: vivos } = await supabase.from("pedidos")
     .select("id, id_externo, estado, guia, transportadora, cliente_ciudad, creado_externo, actualizado_externo")
     .not("estado", "in", "(entregado,devuelto,cancelado)").limit(500);
+  const { data: devueltos } = await supabase.from("pedidos")
+    .select("id, id_externo, estado, guia, transportadora, cliente_ciudad, creado_externo, actualizado_externo")
+    .eq("estado", "devuelto").gte("actualizado_externo", new Date(Date.now() - DEVUELTO_VIGENTE_H * 3_600_000).toISOString()).limit(200);
   const { data: abiertos } = await supabase.from("casos").select("pedido_id").in("estado", ["abierto", "en_gestion"]);
   const conCaso = new Set((abiertos ?? []).map((c) => c.pedido_id));
+  const idsDev = (devueltos ?? []).map((p) => p.id);
+  const { data: histDev } = idsDev.length ? await supabase.from("pedido_historial").select("pedido_id, estado_externo, ocurrido_en").in("pedido_id", idsDev) : { data: [] };
   const ahora = new Date();
-  const requieren = (vivos ?? []).flatMap((p) => {
+  const norm = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const items: ItemMapa[] = ordenarSeguimiento([...(vivos ?? []), ...(devueltos ?? [])].flatMap((p) => {
     if (conCaso.has(p.id)) return [];
-    const s = sugerirCaso({ idExterno: p.id_externo, estado: p.estado as EstadoPedido, guia: p.guia, transportadora: p.transportadora, creadoExterno: p.creado_externo, actualizadoExterno: p.actualizado_externo }, ahora);
-    if (!s) return [];
-    const paraCaso = { idExterno: p.id_externo, estado: p.estado as EstadoPedido, guia: p.guia, transportadora: p.transportadora, creadoExterno: p.creado_externo, actualizadoExterno: p.actualizado_externo };
-    return [{ p, s: { ...s, motivoRec: motivoRecomendado(paraCaso, ahora) } }];
-  }).sort((a, b) => b.s.horas - a.s.horas);
+    const r = clasificarSeguimiento({ idExterno: p.id_externo, estado: p.estado as EstadoPedido, guia: p.guia, transportadora: p.transportadora, creadoExterno: p.creado_externo, actualizadoExterno: p.actualizado_externo },
+      (histDev ?? []).filter((h) => h.pedido_id === p.id), ahora);
+    return r ? [{ ...r, p }] : [];
+  })).slice(0, 8).map(({ p, ...r }) => ({
+    id: p.id, pedido: p.id_externo, ciudad: p.cliente_ciudad ?? "", xy: p.cliente_ciudad ? CIUDADES[norm(p.cliente_ciudad)] ?? null : null,
+    transportadora: p.transportadora, guia: p.guia, tipo: r.tipo, etiqueta: r.etiqueta, critico: r.critico, titulo: r.titulo,
+    queOcurre: r.queOcurre, queHacer: r.queHacer, posibleCausa: r.posibleCausa, motivoCas: r.motivoCas,
+  }));
 
   return (
     <div className="app">
@@ -154,37 +165,12 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
       <main className="contenido">
         <div className="cabecera"><h1>Logística</h1></div>
         <nav className="pestanas" aria-label="Secciones de Logística">{PESTANAS.map(([id, t]) => <Link key={id} href={`/casos?v=${id}`} aria-current={vista === id ? "page" : undefined}>{t}</Link>)}</nav>
-        <p className="suave">Seguimiento de novedades, devoluciones y retrasos. Cada cambio queda auditado.</p>
+        
         {error && <p role="alert" className="error">No se pudo completar la acción. Revisa tu rol.</p>}
 
-        <section aria-label="Pedidos que requieren caso">
-          <h2>Pedidos que requieren caso <span className="aviso-simulado">{requieren.length}</span></h2>
-          <p className="suave nota-periodo">Detectados automáticamente: más de 24 h sin movimiento (urgente desde 72 h) o pendientes sin guía del proveedor por más de 24 h. Elige el motivo con un clic: se guarda el caso con el mensaje recomendado, listo para copiar o para pasárselo a Claude con tu navegador (Dropi no permite abrir CAS por API).</p>
-          {requieren.length === 0 ? <p className="suave">Ningún pedido requiere caso ahora mismo.</p> : (
-            <div className="sugeridos">
-              {requieren.map(({ p, s }) => (
-                <article key={p.id} className={`tarjeta sugerido sugerido-${s.urgencia}`}>
-                  <header>
-                    <strong>{p.id_externo}</strong>
-                    <span className={`pill pill-${p.estado}`}>{p.estado.replace("_", " ")}</span>
-                    <span className="urgencia">{s.urgencia === "alta" ? "Urgente · 72 h+" : "Atención · 24 h+"}</span>
-                  </header>
-                  <p className="suave">{[p.transportadora, p.cliente_ciudad, p.guia ? `guía ${p.guia}` : "sin guía"].filter(Boolean).join(" · ")}</p>
-                  <p><b>{s.motivo}</b></p>
-                  <p className="suave">Solución sugerida: {s.solucion}</p>
-                  <form action={crearCasoSugerido}>
-                    <input type="hidden" name="pedido" value={p.id} />
-                    <fieldset className="motivos"><legend className="suave">Motivo del CAS (recomendado: {NOMBRE_MOTIVO[s.motivoRec]})</legend>
-                      {MOTIVOS_CAS.map((m) => <label key={m}><input type="radio" name="motivo" value={m} defaultChecked={m === s.motivoRec} /> {NOMBRE_MOTIVO[m]}</label>)}
-                    </fieldset>
-                    <button type="submit">Crear caso y preparar mensaje</button>
-                  </form>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
+        <Seguimiento3D items={items} />
 
+        <details className="sg-mas"><summary>Abrir un caso a mano y ver casos con sus notas</summary>
         {pedidos?.length ? (
           <section className="tarjeta" aria-label="Abrir caso">
             <h2>Abrir un caso</h2>
@@ -224,6 +210,7 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
             </section>
           );
         })}
+        </details>
       </main>
     </div>
   );
