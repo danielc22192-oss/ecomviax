@@ -179,9 +179,8 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
         
         {error && <p role="alert" className="error">No se pudo completar la acción. Revisa tu rol.</p>}
 
-        <CentroResolucion items={items} casos={casosFila} busqueda={busqueda} />
-
-        <details className="sg-mas" id="sg-mas"><summary>Abrir un caso a mano y ver casos con sus notas</summary>
+        <CentroResolucion items={items} casos={casosFila} busqueda={busqueda}
+          formulario={<>
         {pedidos?.length ? (
           <section className="tarjeta" aria-label="Abrir caso">
             <h2>Abrir un caso</h2>
@@ -193,7 +192,8 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
             </form>
           </section>
         ) : <p className="suave">Primero activa la conexión simulada en <a href="/pedidos">Pedidos</a>.</p>}
-
+          </>}
+          notas={<>
         {casos?.map((c) => {
           const pedido = Array.isArray(c.pedidos) ? c.pedidos[0] : c.pedidos;
           return (
@@ -221,7 +221,7 @@ export default async function Casos({ searchParams }: { searchParams: Promise<{ 
             </section>
           );
         })}
-        </details>
+          </>} />
       </main>
     </div>
   );

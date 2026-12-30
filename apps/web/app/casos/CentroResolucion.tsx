@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { MOTIVOS_CAS, NOMBRE_MOTIVO } from "@ecomviax/core";
 import { Seguimiento3D, type ItemMapa } from "./Seguimiento3D";
 import { crearCasoSeguimiento } from "./actions";
@@ -10,10 +10,10 @@ export type Busqueda = { q: string; pedido: { id_externo: string; estado: string
 type Etapa = "nuevos" | "revision" | "proceso" | "solucionados";
 type Filtro = "todos" | "pendientes" | "proceso" | "solucionados";
 const ETAPAS: { id: Etapa; nombre: string; x: number; y: number }[] = [
-  { id: "nuevos", nombre: "Nuevos", x: 21, y: 40 },
-  { id: "revision", nombre: "En revisión", x: 52, y: 35 },
-  { id: "proceso", nombre: "En proceso", x: 70, y: 31 },
-  { id: "solucionados", nombre: "Solucionados", x: 89, y: 23 },
+  { id: "nuevos", nombre: "Nuevos", x: 17, y: 42 },
+  { id: "revision", nombre: "En revisión", x: 40, y: 37 },
+  { id: "proceso", nombre: "En proceso", x: 63, y: 33 },
+  { id: "solucionados", nombre: "Solucionados", x: 86, y: 25 },
 ];
 const FILTROS: { id: Filtro; nombre: string; etapas: Etapa[] }[] = [
   { id: "todos", nombre: "Todos", etapas: ["nuevos", "revision", "proceso", "solucionados"] },
@@ -22,46 +22,64 @@ const FILTROS: { id: Filtro; nombre: string; etapas: Etapa[] }[] = [
   { id: "solucionados", nombre: "Solucionados", etapas: ["solucionados"] },
 ];
 const ETAPA_CASO: Record<CasoFila["estado"], Etapa> = { abierto: "nuevos", en_gestion: "proceso", resuelto: "solucionados", cerrado: "solucionados" };
+
+const ic = (d: ReactNode) => <svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
+const ICONO = {
+  nuevos: ic(<><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z" /><path d="m4 7.5 8 4.5 8-4.5M12 12v9" /></>),
+  revision: ic(<><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></>),
+  proceso: ic(<><circle cx="12" cy="12" r="3" /><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7" /></>),
+  solucionados: ic(<><circle cx="12" cy="12" r="9" /><path d="m8 12.3 2.6 2.7L16 9.5" /></>),
+  todos: ic(<><path d="m12 3 9 4.5-9 4.5-9-4.5L12 3Z" /><path d="m3 12 9 4.5 9-4.5M3 16.5l9 4.5 9-4.5" /></>),
+  pendientes: ic(<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>),
+  camion: ic(<><path d="M2 6h11v10H2zM13 9h4l3 3v4h-7" /><circle cx="7" cy="17.5" r="1.8" /><circle cx="16.5" cy="17.5" r="1.8" /></>),
+  buscar: ic(<><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></>),
+  mas: ic(<><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></>),
+};
 const TIPO: Record<ItemMapa["tipo"], string> = { indemnizacion: "Posible indemnización", devolucion: "Devolución", proveedor: "Proveedor sin confirmar", transportadora: "Transportadora" };
 
 /** Centro de Resolución: carretera con las cuatro etapas, filtros, consulta rápida y lista. El mapa 3D queda como vista secundaria. */
-export function CentroResolucion({ items, casos, busqueda }: { items: ItemMapa[]; casos: CasoFila[]; busqueda: Busqueda }) {
-  const [filtro, setFiltro] = useState<Filtro>("todos"), [abierto, setAbierto] = useState<string | null>(null), [mapa, setMapa] = useState(false);
+export function CentroResolucion({ items, casos, busqueda, formulario, notas }: { items: ItemMapa[]; casos: CasoFila[]; busqueda: Busqueda; formulario: ReactNode; notas: ReactNode }) {
+  const [filtro, setFiltro] = useState<Filtro>("todos"), [lista, setLista] = useState(false), [hoja, setHoja] = useState(false), [abierto, setAbierto] = useState<string | null>(null), mapa = true;
   const [quieto, setQuieto] = useState(false);
   useEffect(() => { try { setQuieto(localStorage.getItem("ecomvia-movimiento") === "no"); } catch {} }, []);
   const cuenta: Record<Etapa, number> = { nuevos: 0, revision: items.length, proceso: 0, solucionados: 0 };
   for (const c of casos) cuenta[ETAPA_CASO[c.estado]]++;
   const visibles = FILTROS.find((f) => f.id === filtro)!.etapas;
   const total = (f: Filtro) => FILTROS.find((x) => x.id === f)!.etapas.reduce((s, e) => s + cuenta[e], 0);
-  const elegirEtapa = (e: Etapa) => setFiltro(e === "solucionados" ? "solucionados" : e === "proceso" ? "proceso" : "pendientes");
-  const nuevoCaso = () => { const d = document.getElementById("sg-mas") as HTMLDetailsElement | null; if (d) { d.open = true; d.scrollIntoView({ behavior: "smooth", block: "start" }); } };
+  const elegir = (f: Filtro) => { if (f === filtro && lista) setLista(false); else { setFiltro(f); setLista(true); } };
+  const elegirEtapa = (e: Etapa) => elegir(e === "solucionados" ? "solucionados" : e === "proceso" ? "proceso" : "pendientes");
 
   return (
     <section className="cr" aria-label="Centro de Resolución">
-      <div className="cr-cabecera"><h2>Centro de Resolución</h2><span className="cr-pill">Operación activa</span></div>
+      {mapa && <Seguimiento3D items={items} />}
+      <div className="cr-cabecera">
+        <div><h2>Centro de Resolución</h2><p>Gestiona y soluciona las novedades de tus pedidos</p></div>
+        <span className="cr-pill">Operación activa</span>
+      </div>
       <div className={`cr-hero${quieto ? " quieto" : ""}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/seguimiento/carretera.jpg" alt="Camiones ECOMVIAX avanzando por una carretera de montaña hacia la meta" width={1672} height={941} />
         <span className="cr-brillo" aria-hidden="true" />
+        <svg className="cr-ruta" viewBox="0 0 1672 941" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M610 941 C760 790 900 650 1060 560 C1190 490 1330 450 1470 400 C1580 360 1660 320 1640 255 C1625 215 1560 235 1480 238" pathLength="100" /></svg>
         {ETAPAS.map((e, i) => (
-          <button key={e.id} type="button" className={`cr-burbuja${visibles.includes(e.id) && filtro !== "todos" ? " activa" : ""}`} style={{ left: `${e.x}%`, top: `${e.y}%`, animationDelay: `${0.9 + i * 0.35}s` }} onClick={() => elegirEtapa(e.id)} aria-label={`${e.nombre}: ${cuenta[e.id]}`}>
-            <b>{cuenta[e.id]}</b><span>{e.nombre}</span>
+          <button key={e.id} type="button" className={`cr-burbuja ${e.id}`} style={{ left: `${e.x}%`, top: `${e.y}%`, animationDelay: `${0.9 + i * 0.35}s` }} onClick={() => elegirEtapa(e.id)} aria-label={`${e.nombre}: ${cuenta[e.id]}`}>
+            {ICONO[e.id]}<span>{e.nombre}</span>{cuenta[e.id] > 0 && <b>{cuenta[e.id]}</b>}
           </button>
         ))}
       </div>
 
       <div className="cr-filtros" role="tablist" aria-label="Filtrar casos">
         {FILTROS.map((f) => (
-          <button key={f.id} type="button" role="tab" aria-selected={filtro === f.id} className="cr-filtro" onClick={() => setFiltro(f.id)}><b>{total(f.id)}</b><span>{f.nombre}</span></button>
+          <button key={f.id} type="button" role="tab" aria-selected={lista && filtro === f.id} className="cr-filtro" onClick={() => elegir(f.id)}>{ICONO[f.id === "proceso" ? "proceso" : f.id === "solucionados" ? "solucionados" : f.id === "pendientes" ? "pendientes" : "todos"]}<span>{f.nombre}</span>{total(f.id) > 0 && <b>{total(f.id)}</b>}</button>
         ))}
       </div>
 
       <div className="cr-rapido">
-        <h3>Seguimiento rápido</h3>
-        <p className="suave">Consulta el estado de un pedido</p>
+        <span className="cr-rapido-ico">{ICONO.camion}</span>
+        <div><h3>Seguimiento rápido</h3><p>Consulta el estado de un pedido</p></div>
         <form method="get" action="/casos"><input type="hidden" name="v" value="seguimiento" />
-          <input name="q" defaultValue={busqueda?.q ?? ""} placeholder="Ingresa N° de pedido o guía" aria-label="Número de pedido o guía" maxLength={60} required />
-          <button type="submit">Buscar</button>
+          <span className="cr-buscar">{ICONO.buscar}<input name="q" defaultValue={busqueda?.q ?? ""} placeholder="Ingresa N° de pedido o guía" aria-label="Número de pedido o guía" maxLength={60} required /></span>
+          <button type="submit" className="cr-ir" aria-label="Buscar">→</button>
         </form>
         {busqueda && (busqueda.pedido ? (
           <div className="cr-resultado">
@@ -73,13 +91,17 @@ export function CentroResolucion({ items, casos, busqueda }: { items: ItemMapa[]
       </div>
 
       <div className="cr-acciones">
-        <button type="button" onClick={nuevoCaso}>Nuevo caso</button>
-        <button type="button" className="secundario" onClick={() => setMapa((m) => !m)} aria-expanded={mapa}>{mapa ? "Ocultar mapa" : "Ver mapa"}</button>
+        <button type="button" onClick={() => setHoja(true)}>{ICONO.mas}<span>Nuevo caso</span></button>
       </div>
 
-      {mapa && <Seguimiento3D items={items} />}
+      {hoja && (
+        <div className="cr-hoja" role="dialog" aria-modal="true" aria-label="Nuevo caso" onClick={(e) => { if (e.target === e.currentTarget) setHoja(false); }}>
+          <div className="cr-hoja-cuerpo"><button type="button" className="cr-cerrar" onClick={() => setHoja(false)} aria-label="Cerrar">×</button>{formulario}</div>
+        </div>
+      )}
 
-      <div className="cr-lista">
+
+      {lista && <div className="cr-lista">
         {visibles.includes("revision") && items.map((it) => (
           <article key={it.id} className="cr-fila">
             <button type="button" className="cr-fila-btn" onClick={() => setAbierto(abierto === it.id ? null : it.id)} aria-expanded={abierto === it.id}>
@@ -111,7 +133,8 @@ export function CentroResolucion({ items, casos, busqueda }: { items: ItemMapa[]
           </div></article>
         ))}
         {total(filtro) === 0 && <p className="suave">Nada por aquí. Todo fluye.</p>}
-      </div>
+        {notas}
+      </div>}
     </section>
   );
 }
