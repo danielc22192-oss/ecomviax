@@ -26,6 +26,7 @@ const LUCID: Record<string, string> = {
   denegado: "La autorización en LucidBot fue cancelada o rechazada.",
   estado: "El enlace de autorización venció o ya se usó. Vuelve a pulsar Conectar conversaciones.",
   canje: "LucidBot no entregó el permiso. Vuelve a intentarlo.",
+  guardar: "LucidBot autorizó, pero ECOMVIAX no pudo guardar la conexión. Vuelve a pulsar Conectar conversaciones.",
   sin_lista: "LucidBot quedó autorizado, pero no respondió qué puede entregar. Vuelve a pulsar Conectar conversaciones.",
 };
 type Tono = "ok" | "espera" | "falla" | "no";

@@ -29,5 +29,6 @@ export async function GET(req: NextRequest) {
   let lista: Herramienta[] = [];
   try { lista = await listarHerramientas(t.access_token); } catch (e) { console.error("lucidbot mcp: no se leyó la lista de funciones:", e instanceof Error ? e.message : "error"); }
   const { error } = await supabase.rpc("lucidbot_oauth_guardar", { p_client_id: fila.client_id, p_refresh: t.refresh_token, p_alcance: t.scope ?? LUCIDBOT_ALCANCE, p_herramientas: lista });
-  return fin(error ? "permiso" : lista.length ? "conversaciones" : "sin_lista");
+  if (error) console.error("lucidbot: no se guardó la conexión:", error.code, error.message);
+  return fin(error ? (error.code === "42501" ? "permiso" : "guardar") : lista.length ? "conversaciones" : "sin_lista");
 }
